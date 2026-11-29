@@ -1,25 +1,26 @@
+import FirebaseAuth
 import SwiftUI
 
 struct EditProfileView: View {
     private enum Field: Hashable {
-        case name
-        case email
+        case firstName
+        case lastName
         case city
         case about
     }
 
-    @Binding private var profile: ProfileDetails
     @State private var draft: ProfileDetails
+    @State private var isSaving = false
+    @State private var errorMessage: String?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
 
-    init(profile: Binding<ProfileDetails>) {
-        _profile = profile
-        _draft = State(initialValue: profile.wrappedValue)
+    init(profile: ProfileDetails) {
+        _draft = State(initialValue: profile)
     }
 
     private var canSave: Bool {
-        !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft.email.isValidEmail
+        !draft.firstName.trimmed.isEmpty && !draft.lastName.trimmed.isEmpty && !isSaving
     }
 
     var body: some View {
@@ -29,19 +30,17 @@ struct EditProfileView: View {
                     Text("Persoonsgegevens")
                         .font(.headline)
                     VStack(spacing: 12) {
-                        AuthInput(icon: "person", isFocused: focusedField == .name) {
-                            TextField("Naam", text: $draft.name)
-                                .textContentType(.name)
-                                .focused($focusedField, equals: .name)
+                        AuthInput(icon: "person", isFocused: focusedField == .firstName) {
+                            TextField("Voornaam", text: $draft.firstName)
+                                .textContentType(.givenName)
+                                .focused($focusedField, equals: .firstName)
                                 .submitLabel(.next)
-                                .onSubmit { focusedField = .email }
+                                .onSubmit { focusedField = .lastName }
                         }
-                        AuthInput(icon: "envelope", isFocused: focusedField == .email) {
-                            TextField("E-mailadres", text: $draft.email)
-                                .textContentType(.emailAddress)
-                                .keyboardType(.emailAddress)
-                                .textInputAutocapitalization(.never)
-                                .focused($focusedField, equals: .email)
+                        AuthInput(icon: "person", isFocused: focusedField == .lastName) {
+                            TextField("Achternaam", text: $draft.lastName)
+                                .textContentType(.familyName)
+                                .focused($focusedField, equals: .lastName)
                                 .submitLabel(.next)
                                 .onSubmit { focusedField = .city }
                         }
@@ -55,6 +54,10 @@ struct EditProfileView: View {
                     }
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
+
+                    Text("Je gebruikersnaam en e-mailadres kun je niet wijzigen.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.textSecondary)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -74,11 +77,21 @@ struct EditProfileView: View {
                         }
                 }
 
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 Button(action: save) {
-                    Text("Opslaan")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                    HStack(spacing: 10) {
+                        if isSaving { ProgressView().tint(.white) }
+                        Text(isSaving ? "Opslaan..." : "Opslaan")
+                    }
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 40)
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.brandGreen)
@@ -97,17 +110,28 @@ struct EditProfileView: View {
     }
 
     private func save() {
-        guard canSave else { return }
+        guard canSave, let user = Auth.auth().currentUser else { return }
         focusedField = nil
-        draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        draft.email = draft.email.trimmingCharacters(in: .whitespacesAndNewlines)
-        draft.city = draft.city.trimmingCharacters(in: .whitespacesAndNewlines)
-        profile = draft
-        dismiss()
-        AppState.shared.show("Je gegevens zijn opgeslagen")
+        errorMessage = nil
+        isSaving = true
+
+        var profile = draft
+        profile.firstName = profile.firstName.trimmed
+        profile.lastName = profile.lastName.trimmed
+        profile.city = profile.city.trimmed
+        profile.about = profile.about.trimmed
+
+        ProfileService().saveProfile(profile, uid: user.uid) { error in
+            isSaving = false
+            errorMessage = error
+            if error == nil {
+                dismiss()
+                AppState.shared.show("Je gegevens zijn opgeslagen")
+            }
+        }
     }
 }
 
 #Preview {
-    NavigationStack { EditProfileView(profile: .constant(.example)) }
+    NavigationStack { EditProfileView(profile: .example) }
 }

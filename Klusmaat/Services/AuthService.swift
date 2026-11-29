@@ -2,9 +2,26 @@ import FirebaseAuth
 import Foundation
 
 final class AuthService {
-  func registerUser(email: String, password: String, completion: @escaping (String?) -> Void) {
-    Auth.auth().createUser(withEmail: email, password: password) { _, error in
-      completion(error.map { Self.registrationMessage(for: $0) })
+  func registerUser(_ profile: ProfileDetails, password: String, completion: @escaping (String?) -> Void) {
+    let profileService = ProfileService()
+
+    profileService.isUsernameTaken(profile.username) { isTaken in
+      guard let isTaken else {
+        completion("Controleer je internetverbinding en probeer het opnieuw.")
+        return
+      }
+      if isTaken {
+        completion("Deze gebruikersnaam is al bezet.")
+        return
+      }
+
+      Auth.auth().createUser(withEmail: profile.email, password: password) { result, error in
+        guard let user = result?.user else {
+          completion(error.map { Self.registrationMessage(for: $0) })
+          return
+        }
+        profileService.createProfile(profile, uid: user.uid, completion: completion)
+      }
     }
   }
 

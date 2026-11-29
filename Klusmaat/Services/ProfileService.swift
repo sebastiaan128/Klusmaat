@@ -1,0 +1,43 @@
+import FirebaseFirestore
+
+final class ProfileService {
+  private let db = Firestore.firestore()
+  private static let errorMessage = "Er ging iets mis. Probeer het later opnieuw."
+
+  func isUsernameTaken(_ username: String, completion: @escaping (Bool?) -> Void) {
+    db.collection("usernames").document(username).getDocument { snapshot, error in
+      completion(error == nil ? snapshot?.exists == true : nil)
+    }
+  }
+
+  func createProfile(_ profile: ProfileDetails, uid: String, completion: @escaping (String?) -> Void) {
+    let batch = db.batch()
+    do {
+      try batch.setData(from: profile, forDocument: db.collection("users").document(uid))
+    } catch {
+      completion(Self.errorMessage)
+      return
+    }
+    batch.setData(["uid": uid], forDocument: db.collection("usernames").document(profile.username))
+    batch.commit { error in
+      completion(error == nil ? nil : Self.errorMessage)
+    }
+  }
+
+  func saveProfile(_ profile: ProfileDetails, uid: String, completion: @escaping (String?) -> Void) {
+    do {
+      try db.collection("users").document(uid).setData(from: profile) { error in
+        completion(error == nil ? nil : Self.errorMessage)
+      }
+    } catch {
+      completion(Self.errorMessage)
+    }
+  }
+
+  func listenToProfile(uid: String, onChange: @escaping (ProfileDetails?) -> Void) -> ListenerRegistration {
+    db.collection("users").document(uid).addSnapshotListener { snapshot, _ in
+      guard let snapshot else { return }
+      onChange(try? snapshot.data(as: ProfileDetails.self))
+    }
+  }
+}

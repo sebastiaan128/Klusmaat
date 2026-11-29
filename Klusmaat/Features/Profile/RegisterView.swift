@@ -4,6 +4,7 @@ struct RegisterView: View {
     var onSignIn: (() -> Void)?
 
     private enum Field: Hashable {
+        case username
         case firstName
         case lastName
         case email
@@ -11,6 +12,7 @@ struct RegisterView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @State private var username = ""
     @State private var firstName = ""
     @State private var lastName = ""
     @State private var email = ""
@@ -22,9 +24,10 @@ struct RegisterView: View {
     @FocusState private var focusedField: Field?
 
     private var canRegister: Bool {
-        !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && email.isValidEmail && password.count >= 6 && hasAcceptedTerms && !isRegistering
+        username.trimmed.lowercased().isValidUsername
+            && !firstName.trimmed.isEmpty
+            && !lastName.trimmed.isEmpty
+            && email.trimmed.isValidEmail && password.count >= 6 && hasAcceptedTerms && !isRegistering
     }
 
     var body: some View {
@@ -39,6 +42,21 @@ struct RegisterView: View {
                 .padding(.bottom, 28)
 
                 VStack(spacing: 12) {
+                    AuthInput(icon: "at", isFocused: focusedField == .username) {
+                        TextField("Gebruikersnaam", text: $username)
+                            .textContentType(.username)
+                            .textInputAutocapitalization(.never)
+                            .focused($focusedField, equals: .username)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .firstName }
+                    }
+                    if !username.isEmpty && !username.trimmed.lowercased().isValidUsername {
+                        Text("3 tot 20 tekens: letters, cijfers, punt of underscore.")
+                            .font(.footnote)
+                            .foregroundStyle(Color.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 18)
+                    }
                     AuthInput(icon: "person", isFocused: focusedField == .firstName) {
                         TextField("Voornaam", text: $firstName)
                             .textContentType(.givenName)
@@ -178,7 +196,13 @@ struct RegisterView: View {
         focusedField = nil
         errorMessage = nil
         isRegistering = true
-        AuthService().registerUser(email: email, password: password) { error in
+        let profile = ProfileDetails(
+            username: username.trimmed.lowercased(),
+            firstName: firstName.trimmed,
+            lastName: lastName.trimmed,
+            email: email.trimmed
+        )
+        AuthService().registerUser(profile, password: password) { error in
             isRegistering = false
             errorMessage = error
             if error == nil { AppState.shared.show("Welkom! Je account is aangemaakt", icon: "party.popper.fill") }
