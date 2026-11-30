@@ -1,10 +1,29 @@
 import FirebaseAuth
+import FirebaseFirestore
 import SwiftUI
 
 struct ProfileView: View {
-    @State private var profile = ProfileDetails.example
+    @State private var profile = ProfileDetails()
+    @State private var stats = ProfileStats()
+    @State private var isLoading = true
+    @State private var listener: ListenerRegistration?
 
     var body: some View {
+        Group {
+            if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.paper)
+            } else {
+                content
+            }
+        }
+        .onAppear(perform: startListening)
+        .onDisappear { listener?.remove() }
+        .task { await loadStats() }
+    }
+
+    private var content: some View {
         ProfilePage {
             VStack(alignment: .leading, spacing: 28) {
                 header
@@ -27,7 +46,7 @@ struct ProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { EditProfileView(profile: $profile) } label: {
+                NavigationLink { EditProfileView(profile: profile) } label: {
                     Image(systemName: "pencil")
                 }
                 .accessibilityLabel("Gegevens bewerken")
@@ -35,37 +54,54 @@ struct ProfileView: View {
         }
     }
 
+    private func startListening() {
+        guard let user = Auth.auth().currentUser else { return }
+        listener?.remove()
+        listener = ProfileService().listenToProfile(uid: user.uid) { loaded, error in
+            profile = loaded
+            isLoading = false
+            if let error {
+                AppState.shared.show(error, icon: "exclamationmark.triangle.fill", style: .info)
+            }
+        }
+    }
+
+    private func loadStats() async {
+        guard let user = Auth.auth().currentUser else { return }
+        stats = await ProfileService().loadStats(uid: user.uid)
+    }
+
     private func signOut() {
-        do {
-            try Auth.auth().signOut()
+        if let error = AuthService().signOut() {
+            AppState.shared.show(error, icon: "exclamationmark.triangle.fill", style: .info)
+        } else {
             AppState.shared.show("Je bent uitgelogd", icon: "rectangle.portrait.and.arrow.right", style: .info)
-        } catch {
-            AppState.shared.show("Uitloggen is niet gelukt. Probeer het opnieuw.",
-                                 icon: "exclamationmark.triangle.fill", style: .info)
         }
     }
 
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
-            Text(profile.initials)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Color.brandGreen)
-                .frame(width: 72, height: 72)
-                .background(Color.sage.opacity(0.5), in: .circle)
-                .accessibilityHidden(true)
+            ProfilePhoto(profile: profile)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(profile.name)
+                Text(profile.name.isEmpty ? "Nieuw profiel" : profile.name)
                     .font(.title2.bold())
                     .fixedSize(horizontal: false, vertical: true)
-                Label(profile.city, systemImage: "mappin.and.ellipse")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
-                Text("Lid sinds \(profile.memberSince)")
+                if !profile.username.isEmpty {
+                    Text("@\(profile.username)")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.textSecondary)
+                }
+                if !profile.city.isEmpty {
+                    Label(profile.city, systemImage: "mappin.and.ellipse")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.textSecondary)
+                }
+                Text("Lid sinds \(profile.memberSince.formatted(.dateTime.month(.wide).year()))")
                     .font(.footnote)
                     .foregroundStyle(Color.textSecondary)
 
-                Label("\(profile.rating) · \(profile.reviewCount) reviews", systemImage: "star.fill")
+                Label(ratingText, systemImage: "star.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.brandGreen)
                     .padding(.horizontal, 10)
@@ -77,14 +113,19 @@ struct ProfileView: View {
         }
     }
 
+    private var ratingText: String {
+        if stats.reviewCount == 0 { return "Nog geen reviews" }
+        return "\(stats.rating.formatted(.number.precision(.fractionLength(1)))) · \(stats.reviewCount) reviews"
+    }
+
     private var statistics: some View {
         HStack(spacing: 16) {
-            statistic(profile.jobsPosted, label: "Klussen geplaatst")
+            statistic(stats.jobsPosted, label: "Klussen geplaatst")
             Rectangle()
                 .fill(Color.linen)
                 .frame(width: 1, height: 36)
                 .accessibilityHidden(true)
-            statistic(profile.timesHelped, label: "Keer geholpen")
+            statistic(stats.timesHelped, label: "Keer geholpen")
         }
         .padding(.vertical, 18)
         .padding(.horizontal, 12)
@@ -107,7 +148,7 @@ struct ProfileView: View {
     private var about: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionHeader("Over mij", accessibilityLabel: "Over mij bewerken")
-            Text(profile.about)
+            Text(profile.about.isEmpty ? "Vertel iets over jezelf." : profile.about)
                 .font(.body)
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -120,7 +161,9 @@ struct ProfileView: View {
                 .padding(.bottom, 4)
             detail("Naam", value: profile.name, icon: "person")
             Divider().overlay(Color.linen)
-            detail("E-mailadres", value: profile.email, icon: "envelope")
+            detail("Gebruikersnaam", value: profile.username, icon: "at")
+            Divider().overlay(Color.linen)
+            detail("E-mailadres", value: Auth.auth().currentUser?.email ?? "", icon: "envelope")
             Divider().overlay(Color.linen)
             detail("Woonplaats", value: profile.city, icon: "mappin.and.ellipse")
         }
@@ -130,7 +173,7 @@ struct ProfileView: View {
         HStack(spacing: 8) {
             Text(title).font(.headline)
             Spacer(minLength: 0)
-            NavigationLink { EditProfileView(profile: $profile) } label: {
+            NavigationLink { EditProfileView(profile: profile) } label: {
                 Image(systemName: "pencil")
                     .font(.subheadline)
                     .foregroundStyle(Color.brandGreen)
@@ -152,7 +195,7 @@ struct ProfileView: View {
                 Text(label)
                     .font(.caption)
                     .foregroundStyle(Color.textSecondary)
-                Text(value)
+                Text(value.isEmpty ? "-" : value)
                     .font(.body)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)

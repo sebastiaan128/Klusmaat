@@ -1,3 +1,4 @@
+import FirebaseAuth
 import Foundation
 import Observation
 
@@ -27,6 +28,28 @@ final class AppState {
     var toast: Toast?
     var isShowingPost = false
     var isTabBarHidden = false
+    var isSignedIn = false
+    // Tijdens het registreren blijft het registratiescherm staan tot ook het profiel is opgeslagen.
+    var isRegistering = false {
+        didSet { if !isRegistering { updateSignedIn() } }
+    }
+
+    private var authListener: AuthStateDidChangeListenerHandle?
+
+    func startListeningToAuth() {
+        guard authListener == nil else { return }
+        isSignedIn = Auth.auth().currentUser != nil
+        authListener = Auth.auth().addStateDidChangeListener { _, _ in
+            self.updateSignedIn()
+        }
+    }
+
+    private func updateSignedIn() {
+        let signedIn = Auth.auth().currentUser != nil
+        guard !isRegistering, signedIn != isSignedIn else { return }
+        isSignedIn = signedIn
+        selectedTab = .search
+    }
 
     func show(_ message: String, icon: String = "checkmark.circle.fill",
               style: Toast.Style = .success, destination: MyJobsSection? = nil) {

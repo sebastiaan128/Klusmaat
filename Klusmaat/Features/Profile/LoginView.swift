@@ -16,7 +16,7 @@ struct LoginView: View {
     @FocusState private var focusedField: Field?
 
     private var canSignIn: Bool {
-        email.isValidEmail && password.count >= 6 && !isSigningIn
+        email.trimmed.isValidEmail && password.count >= 6 && !isSigningIn
     }
 
     var body: some View {
@@ -140,7 +140,7 @@ struct LoginView: View {
         focusedField = nil
         errorMessage = nil
         isSigningIn = true
-        AuthService().signIn(email: email, password: password) { error in
+        AuthService().signIn(email: email.trimmed, password: password) { error in
             isSigningIn = false
             errorMessage = error
             if error == nil { AppState.shared.show("Je bent ingelogd", icon: "person.crop.circle.badge.checkmark") }

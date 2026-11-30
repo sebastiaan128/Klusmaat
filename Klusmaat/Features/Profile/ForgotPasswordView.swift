@@ -3,9 +3,25 @@ import SwiftUI
 struct ForgotPasswordView: View {
 
   @State private var email = ""
+  @State private var isSending = false
+  @State private var isSent = false
+  @State private var errorMessage: String?
+  @Environment(\.dismiss) private var dismiss
   @FocusState private var isFieldFocused: String?
 
+  private var canSend: Bool {
+    email.trimmed.isValidEmail && !isSending
+  }
+
   var body: some View {
+    if isSent {
+      MailSendView { dismiss() }
+    } else {
+      form
+    }
+  }
+
+  private var form: some View {
     ProfilePage {
 
       VStack {
@@ -46,8 +62,16 @@ struct ForgotPasswordView: View {
           .padding(.bottom, 10)
           .padding(.top, 10)
 
-        NavigationLink(destination: MailSendView()) {
-          Text("Verstuur Link")
+        if let errorMessage {
+          Label(errorMessage, systemImage: "exclamationmark.circle")
+            .font(.footnote)
+            .foregroundStyle(.red)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 10)
+        }
+
+        Button(action: sendLink) {
+          Text(isSending ? "Versturen..." : "Verstuur Link")
             .fontWeight(.semibold)
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
@@ -56,8 +80,8 @@ struct ForgotPasswordView: View {
             .cornerRadius(10)
         }
         .buttonStyle(.plain)
-        .disabled(!email.isValidEmail)
-        .opacity(email.isValidEmail ? 1 : 0.45)
+        .disabled(!canSend)
+        .opacity(canSend ? 1 : 0.45)
       }
       .padding(25)
       .frame(maxWidth: .infinity)
@@ -67,6 +91,18 @@ struct ForgotPasswordView: View {
         RoundedRectangle(cornerRadius: 20)
           .stroke(Color.sand, lineWidth: 1)
       )
+    }
+  }
+
+  private func sendLink() {
+    guard canSend else { return }
+    isFieldFocused = nil
+    errorMessage = nil
+    isSending = true
+    AuthService().sendPasswordReset(email: email.trimmed) { error in
+      isSending = false
+      errorMessage = error
+      if error == nil { isSent = true }
     }
   }
 }

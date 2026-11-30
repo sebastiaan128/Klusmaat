@@ -1,0 +1,184 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidScore(score) {
+      return score is number
+        && score >= 1
+        && score <= 5
+        && score * 2 == math.floor(score * 2);
+    }
+
+    function isValidReview(reviewId) {
+      let review = request.resource.data;
+      let job = get(/databases/$(database)/documents/jobs/$(review.job_id)).data;
+      let isRequester = review.reviewer_role == "requester"
+        && job.requester_id == request.auth.uid
+        && review.reviewee_id == job.helper_id;
+      let isHelper = review.reviewer_role == "helper"
+        && job.helper_id == request.auth.uid
+        && review.reviewee_id == job.requester_id;
+
+      return review.keys().hasOnly(["job_id", "reviewer_id", "reviewee_id", "reviewer_role",
+          "first_score", "second_score", "rating", "text", "created_at"])
+        && reviewId == review.job_id + "_" + review.reviewer_role
+        && review.reviewer_id == request.auth.uid
+        && (isRequester || isHelper)
+        && job.status == "closed"
+        && job.helper_id != null
+        && request.time < job.closed_at + duration.value(3, "d")
+        && isValidScore(review.first_score)
+        && isValidScore(review.second_score)
+        && review.rating == (review.first_score + review.second_score) / 2
+        && review.text is string
+        && review.text.trim().split("\\s+").size() <= 100
+        && review.created_at == request.time;
+    }
+
+    // Profielen. Je mag alleen je eigen profiel aanmaken en aanpassen, en alleen
+    // de profielvelden. Ratings en tellers worden berekend uit jobs en reviews.
+    match /users/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Een gebruikersnaam in je profiel moet ook echt van jou zijn in usernames.
+      function ownsUsername() {
+        return !request.resource.data.keys().hasAny(["username"])
+          || getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == userId;
+      }
+
+      allow read: if request.auth != null;
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(["first_name", "last_name", "created_at",
+            "username", "city", "about", "photo_url"])
+        && ownsUsername();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["first_name", "last_name", "city", "about", "photo_url"]);
+      allow delete: if false;
+    }
+
+    // Gebruikersnamen: iedereen mag checken of een naam vrij is (dat gebeurt
+    // voor het registreren). Een naam claim je samen met je profiel, in één batch;
+    // omdat username in je profiel daarna niet meer mag veranderen, kun je maar één naam claimen.
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && username.matches("^[a-z0-9._]{3,20}$")
+        && request.resource.data.keys().hasOnly(["uid"])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
+      allow update, delete: if false;
+    }
+
+    match /jobs/{jobId} {
+      function isArchiveSourceStatus(status) {
+        return status in [null, "open", "reserved", "closed", "assigned", "done", "unavailable"];
+      }
+
+      function canArchiveJob() {
+        let previousStatus = resource.data.get("status", null);
+        return isArchiveSourceStatus(previousStatus)
+          && resource.data.get("archived_at", null) == null
+          && !resource.data.keys().hasAny(["archived_from_status"])
+          && request.resource.data.status == "archived"
+          && request.resource.data.archived_from_status == previousStatus
+          && request.resource.data.archived_at == request.time;
+      }
+
+      function canRestoreJob() {
+        return resource.data.get("status", null) == "archived"
+          && resource.data.archived_at is timestamp
+          && isArchiveSourceStatus(resource.data.archived_from_status)
+          && request.resource.data.get("status", null) == resource.data.archived_from_status
+          && !request.resource.data.keys().hasAny(["archived_from_status", "archived_at"]);
+      }
+
+      function canRestoreLegacyJob() {
+        return isArchiveSourceStatus(resource.data.get("status", null))
+          && resource.data.archived_at is timestamp
+          && !resource.data.keys().hasAny(["archived_from_status"])
+          && !request.resource.data.keys().hasAny(["archived_at"])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["archived_at"]);
+      }
+
+      allow read: if resource.data.status in ["open", "reserved"]
+        || (request.auth != null && (request.auth.uid == resource.data.requester_id
+        || request.auth.uid == resource.data.helper_id));
+
+      allow create: if
+        request.auth != null
+        && request.resource.data.requester_id == request.auth.uid
+        && request.resource.data.status == "open"
+        && request.resource.data.helper_id == null
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0
+        && request.resource.data.price <= 99999.99
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.city is string
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && (request.resource.data.image_url == null
+          || request.resource.data.image_url is string
+          || (request.resource.data.image_url is list && request.resource.data.image_url.size() <= 10))
+        && request.resource.data.category in
+          ["garden", "home", "moving", "cleaning", "tech", "care", "other"]
+        && (request.resource.data.sub_category is string
+          || request.resource.data.sub_category == null)
+        && (request.resource.data.setting in ["inside", "outside", "both"]
+          || request.resource.data.setting == null)
+        && request.resource.data.created_at == request.time
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number
+        && request.resource.data.keys().hasOnly(["category", "sub_category", "city", "created_at", "description", "helper_id", "image_url", "latitude", "longitude", "price", "requester_id", "setting", "status", "title"]);
+
+      allow update: if
+        request.auth != null
+        && resource.data.requester_id == request.auth.uid
+        && resource.data.get("status", null) != "archived"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "description", "title", "image_url", "price", "helper_id", "started_at", "closed_at", "closed_reason"])
+        && request.resource.data.status in ["open", "closed", "reserved"]
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && (request.resource.data.image_url == null
+          || request.resource.data.image_url is string
+          || (request.resource.data.image_url is list && request.resource.data.image_url.size() <= 10));
+
+      allow update: if request.auth != null
+        && resource.data.requester_id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["status", "archived_from_status", "archived_at"])
+        && (canArchiveJob() || canRestoreJob() || canRestoreLegacyJob());
+
+      allow delete: if false;
+    }
+
+    match /conversations/{conversationId} {
+      allow read, write: if false;
+
+      match /messages/{messageId} {
+        allow read, create: if false;
+        allow update, delete: if false;
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && isValidReview(reviewId);
+      allow update, delete: if false;
+    }
+
+    match /tools/{toolId} {
+      allow read: if request.auth != null;
+      allow create: if false;
+      allow update, delete: if false;
+    }
+  }
+}

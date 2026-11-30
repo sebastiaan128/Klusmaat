@@ -1,47 +1,51 @@
+import FirebaseAuth
+import PhotosUI
 import SwiftUI
 
 struct EditProfileView: View {
     private enum Field: Hashable {
-        case name
-        case email
+        case firstName
+        case lastName
         case city
         case about
     }
 
-    @Binding private var profile: ProfileDetails
     @State private var draft: ProfileDetails
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var isUploadingPhoto = false
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
 
-    init(profile: Binding<ProfileDetails>) {
-        _profile = profile
-        _draft = State(initialValue: profile.wrappedValue)
+    init(profile: ProfileDetails) {
+        _draft = State(initialValue: profile)
     }
 
     private var canSave: Bool {
-        !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft.email.isValidEmail
+        !draft.firstName.trimmed.isEmpty && !draft.lastName.trimmed.isEmpty && !isSaving && !isUploadingPhoto
     }
 
     var body: some View {
         ProfilePage {
             VStack(alignment: .leading, spacing: 28) {
+                photoSection
+
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Persoonsgegevens")
                         .font(.headline)
                     VStack(spacing: 12) {
-                        AuthInput(icon: "person", isFocused: focusedField == .name) {
-                            TextField("Naam", text: $draft.name)
-                                .textContentType(.name)
-                                .focused($focusedField, equals: .name)
+                        AuthInput(icon: "person", isFocused: focusedField == .firstName) {
+                            TextField("Voornaam", text: $draft.firstName)
+                                .textContentType(.givenName)
+                                .focused($focusedField, equals: .firstName)
                                 .submitLabel(.next)
-                                .onSubmit { focusedField = .email }
+                                .onSubmit { focusedField = .lastName }
                         }
-                        AuthInput(icon: "envelope", isFocused: focusedField == .email) {
-                            TextField("E-mailadres", text: $draft.email)
-                                .textContentType(.emailAddress)
-                                .keyboardType(.emailAddress)
-                                .textInputAutocapitalization(.never)
-                                .focused($focusedField, equals: .email)
+                        AuthInput(icon: "person", isFocused: focusedField == .lastName) {
+                            TextField("Achternaam", text: $draft.lastName)
+                                .textContentType(.familyName)
+                                .focused($focusedField, equals: .lastName)
                                 .submitLabel(.next)
                                 .onSubmit { focusedField = .city }
                         }
@@ -55,6 +59,10 @@ struct EditProfileView: View {
                     }
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
+
+                    Text("Je gebruikersnaam en e-mailadres kun je niet wijzigen.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.textSecondary)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -74,17 +82,28 @@ struct EditProfileView: View {
                         }
                 }
 
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 Button(action: save) {
-                    Text("Opslaan")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                    HStack(spacing: 10) {
+                        if isSaving { ProgressView().tint(.white) }
+                        Text(isSaving ? "Opslaan..." : "Opslaan")
+                    }
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 40)
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.brandGreen)
                 .disabled(!canSave)
             }
         }
+        .onChange(of: selectedPhoto) { uploadPhoto() }
         .navigationTitle("Gegevens bewerken")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -96,18 +115,76 @@ struct EditProfileView: View {
         }
     }
 
+    private var photoSection: some View {
+        HStack(spacing: 16) {
+            ProfilePhoto(profile: draft)
+            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                HStack(spacing: 8) {
+                    if isUploadingPhoto { ProgressView() }
+                    Text(isUploadingPhoto ? "Uploaden..." : "Kies een profielfoto")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.brandGreen)
+            }
+            .disabled(isUploadingPhoto)
+        }
+    }
+
+    private func uploadPhoto() {
+        guard let selectedPhoto, let user = Auth.auth().currentUser else { return }
+        errorMessage = nil
+        isUploadingPhoto = true
+
+        Task {
+            let data = try? await selectedPhoto.loadTransferable(type: Data.self)
+            guard let data, let jpeg = UIImage(data: data)?.smallJPEG() else {
+                isUploadingPhoto = false
+                errorMessage = "Deze foto kan niet worden gebruikt. Kies een andere."
+                return
+            }
+            ProfileService().uploadPhoto(jpeg, uid: user.uid) { photoURL, error in
+                isUploadingPhoto = false
+                errorMessage = error
+                if let photoURL { draft.photoURL = photoURL }
+            }
+        }
+    }
+
     private func save() {
-        guard canSave else { return }
+        guard canSave, let user = Auth.auth().currentUser else { return }
         focusedField = nil
-        draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        draft.email = draft.email.trimmingCharacters(in: .whitespacesAndNewlines)
-        draft.city = draft.city.trimmingCharacters(in: .whitespacesAndNewlines)
-        profile = draft
-        dismiss()
-        AppState.shared.show("Je gegevens zijn opgeslagen")
+        errorMessage = nil
+        isSaving = true
+
+        var profile = draft
+        profile.firstName = profile.firstName.trimmed
+        profile.lastName = profile.lastName.trimmed
+        profile.city = profile.city.trimmed
+        profile.about = profile.about.trimmed
+
+        ProfileService().saveProfile(profile, uid: user.uid) { error in
+            isSaving = false
+            errorMessage = error
+            if error == nil {
+                dismiss()
+                AppState.shared.show("Je gegevens zijn opgeslagen")
+            }
+        }
+    }
+}
+
+private extension UIImage {
+    // Maakt de foto maximaal 800 pixels breed of hoog, zodat hij ruim onder de 2 MB blijft.
+    func smallJPEG() -> Data? {
+        let scale = min(1, 800 / max(size.width, size.height))
+        let newSize = CGSize(width: size.width * scale, height: size.height * scale)
+        let resized = UIGraphicsImageRenderer(size: newSize).image { _ in
+            draw(in: CGRect(origin: .zero, size: newSize))
+        }
+        return resized.jpegData(compressionQuality: 0.7)
     }
 }
 
 #Preview {
-    NavigationStack { EditProfileView(profile: .constant(.example)) }
+    NavigationStack { EditProfileView(profile: .example) }
 }
