@@ -23,118 +23,56 @@ struct RegisterView: View {
     @State private var errorMessage: String?
     @FocusState private var focusedField: Field?
 
-    private var canRegister: Bool {
+    // Registreren gaat in twee korte stappen: eerst wie je bent, dan je inloggegevens.
+    @State private var step = 1
+    @State private var isCheckingUsername = false
+
+    private var canContinue: Bool {
         username.trimmed.lowercased().isValidUsername
             && !firstName.trimmed.isEmpty
             && !lastName.trimmed.isEmpty
-            && email.trimmed.isValidEmail && password.count >= 6 && hasAcceptedTerms && !isRegistering
+            && !isCheckingUsername
+    }
+
+    private var canRegister: Bool {
+        canContinue && email.trimmed.isValidEmail && password.count >= 6 && hasAcceptedTerms && !isRegistering
     }
 
     var body: some View {
         ProfilePage {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Nieuw hier? Maak een account")
+                    Text("Stap \(step) van 2")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.brandGreen)
+                    Text(step == 1 ? "Nieuw hier? Maak een account" : "Hoe log je in?")
                         .font(.title.bold())
-                    Text("Gratis. Plaats klussen of help je buren en verdien wat bij.")
+                    Text(step == 1
+                         ? "Plaats klussen of help je buren en verdien wat bij."
+                         : "Met dit e-mailadres en wachtwoord log je voortaan in.")
                         .foregroundStyle(Color.textSecondary)
                 }
                 .padding(.bottom, 28)
 
-                VStack(spacing: 12) {
-                    AuthInput(icon: "at", isFocused: focusedField == .username) {
-                        TextField("Gebruikersnaam", text: $username)
-                            .textContentType(.username)
-                            .textInputAutocapitalization(.never)
-                            .focused($focusedField, equals: .username)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .firstName }
-                    }
-                    if !username.isEmpty && !username.trimmed.lowercased().isValidUsername {
-                        Text("3 tot 20 tekens: letters, cijfers, punt of underscore.")
-                            .font(.footnote)
-                            .foregroundStyle(Color.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 18)
-                    }
-                    AuthInput(icon: "person", isFocused: focusedField == .firstName) {
-                        TextField("Voornaam", text: $firstName)
-                            .textContentType(.givenName)
-                            .textInputAutocapitalization(.words)
-                            .focused($focusedField, equals: .firstName)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .lastName }
-                    }
-                    AuthInput(icon: "person", isFocused: focusedField == .lastName) {
-                        TextField("Achternaam", text: $lastName)
-                            .textContentType(.familyName)
-                            .textInputAutocapitalization(.words)
-                            .focused($focusedField, equals: .lastName)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .email }
-                    }
-                    AuthInput(icon: "envelope", isFocused: focusedField == .email) {
-                        TextField("E-mailadres", text: $email)
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .focused($focusedField, equals: .email)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .password }
-                    }
-                    AuthInput(icon: "lock", isFocused: focusedField == .password, hasTrailingControl: true) {
-                        Group {
-                            if isPasswordHidden {
-                                SecureField("Wachtwoord", text: $password)
-                            } else {
-                                TextField("Wachtwoord", text: $password)
-                            }
-                        }
-                        .textContentType(.newPassword)
-                        .textInputAutocapitalization(.never)
-                        .focused($focusedField, equals: .password)
-                        .submitLabel(.done)
-                        .onSubmit { focusedField = nil }
-
-                        Button {
-                            isPasswordHidden.toggle()
-                        } label: {
-                            Image(systemName: isPasswordHidden ? "eye.slash" : "eye")
-                                .foregroundStyle(Color.textSecondary)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(isPasswordHidden ? "Wachtwoord tonen" : "Wachtwoord verbergen")
-                    }
+                Group {
+                    if step == 1 { nameFields } else { loginFields }
                 }
                 .autocorrectionDisabled()
 
-                terms
-                    .padding(.vertical, 16)
+                if step == 2 {
+                    terms
+                        .padding(.top, 16)
+                }
 
                 if let errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.circle")
                         .font(.footnote)
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.bottom, 16)
+                        .padding(.top, 16)
                 }
 
-                Button(action: register) {
-                    HStack(spacing: 10) {
-                        if isRegistering { ProgressView().tint(.white) }
-                        Text(isRegistering ? "Account aanmaken..." : "Account aanmaken")
-                    }
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.brandGreen)
-                .disabled(!canRegister)
-
-                AuthDivider()
-                GoogleSignInLink()
+                if step == 1 { nextButton.padding(.top, 24) } else { registerButtons.padding(.top, 16) }
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -151,9 +89,159 @@ struct RegisterView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
             }
+            .animation(.default, value: step)
+            .animation(.default, value: password.count >= 6)
         }
         .navigationTitle("Account aanmaken")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var nameFields: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                AuthInput(icon: "person", isFocused: focusedField == .firstName) {
+                    TextField("Voornaam", text: $firstName)
+                        .textContentType(.givenName)
+                        .textInputAutocapitalization(.words)
+                        .focused($focusedField, equals: .firstName)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .lastName }
+                }
+                AuthInput(icon: "person", isFocused: focusedField == .lastName) {
+                    TextField("Achternaam", text: $lastName)
+                        .textContentType(.familyName)
+                        .textInputAutocapitalization(.words)
+                        .focused($focusedField, equals: .lastName)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .username }
+                }
+            }
+            AuthInput(icon: "at", isFocused: focusedField == .username) {
+                TextField("Gebruikersnaam", text: $username)
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .focused($focusedField, equals: .username)
+                    .submitLabel(.next)
+                    .onSubmit(goToStepTwo)
+            }
+            Text(!username.isEmpty && !username.trimmed.lowercased().isValidUsername
+                 ? "3 tot 20 tekens: letters, cijfers, punt of underscore."
+                 : "Zo zien buren je. Later niet meer te veranderen.")
+                .font(.footnote)
+                .foregroundStyle(Color.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18)
+        }
+    }
+
+    // Rood zolang het wachtwoord te kort is, groen vanaf 6 tekens. Leeg veld: gewone rand.
+    private var passwordBorderColor: Color? {
+        if password.isEmpty { return nil }
+        return password.count >= 6 ? .green : .red
+    }
+
+    private var loginFields: some View {
+        VStack(spacing: 12) {
+            AuthInput(icon: "envelope", isFocused: focusedField == .email) {
+                TextField("E-mailadres", text: $email)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .focused($focusedField, equals: .email)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .password }
+            }
+            AuthInput(icon: "lock", isFocused: focusedField == .password, hasTrailingControl: true,
+                      borderColor: passwordBorderColor) {
+                Group {
+                    if isPasswordHidden {
+                        SecureField("Wachtwoord (minstens 6 tekens)", text: $password)
+                    } else {
+                        TextField("Wachtwoord (minstens 6 tekens)", text: $password)
+                    }
+                }
+                .textContentType(.newPassword)
+                .textInputAutocapitalization(.never)
+                .focused($focusedField, equals: .password)
+                .submitLabel(.done)
+                .onSubmit { focusedField = nil }
+
+                Button {
+                    isPasswordHidden.toggle()
+                } label: {
+                    Image(systemName: isPasswordHidden ? "eye.slash" : "eye")
+                        .foregroundStyle(Color.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isPasswordHidden ? "Wachtwoord tonen" : "Wachtwoord verbergen")
+            }
+        }
+    }
+
+    private var nextButton: some View {
+        Button(action: goToStepTwo) {
+            HStack(spacing: 10) {
+                if isCheckingUsername { ProgressView().tint(.white) }
+                Text("Volgende")
+            }
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 40)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(.brandGreen)
+        .disabled(!canContinue)
+    }
+
+    private var registerButtons: some View {
+        HStack(spacing: 12) {
+            Button {
+                errorMessage = nil
+                step = 1
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.headline)
+                    .foregroundStyle(Color.textPrimary)
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel("Terug")
+            .disabled(isRegistering)
+
+            Button(action: register) {
+                HStack(spacing: 10) {
+                    if isRegistering { ProgressView().tint(.white) }
+                    Text(isRegistering ? "Account aanmaken..." : "Account aanmaken")
+                }
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 40)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.brandGreen)
+            .disabled(!canRegister)
+        }
+    }
+
+    // Checkt meteen of de gebruikersnaam vrij is, zodat je dat niet pas na stap 2 hoort.
+    private func goToStepTwo() {
+        guard canContinue else { return }
+        errorMessage = nil
+        isCheckingUsername = true
+        ProfileService().isUsernameTaken(username.trimmed.lowercased()) { isTaken in
+            isCheckingUsername = false
+            switch isTaken {
+            case false?:
+                step = 2
+                focusedField = .email
+            case true?:
+                errorMessage = "Deze gebruikersnaam is al bezet."
+                focusedField = .username
+            case nil:
+                errorMessage = "Er ging iets mis. Probeer het later opnieuw."
+            }
+        }
     }
 
     private var terms: some View {
@@ -170,7 +258,8 @@ struct RegisterView: View {
             .accessibilityLabel("Ik ga akkoord met de Algemene Voorwaarden")
             .accessibilityValue(hasAcceptedTerms ? "Geselecteerd" : "Niet geselecteerd")
 
-            NavigationLink { HomeView() } label: {
+            // Er is nog geen voorwaardenpagina; de tekst zet het vinkje aan of uit.
+            Button { hasAcceptedTerms.toggle() } label: {
                 Text("Ik ga akkoord met de \(Text("Algemene Voorwaarden").fontWeight(.medium).foregroundStyle(Color.brandGreen))")
                     .font(.footnote)
                     .foregroundStyle(Color.textSecondary)
@@ -179,6 +268,7 @@ struct RegisterView: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .buttonStyle(.plain)
+            .accessibilityHidden(true)
         }
     }
 

@@ -99,8 +99,6 @@ struct LoginView: View {
                 .tint(.brandGreen)
                 .disabled(!canSignIn)
 
-                AuthDivider()
-                GoogleSignInLink()
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {

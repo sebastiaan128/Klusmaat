@@ -1,4 +1,5 @@
 import FirebaseAuth
+import FirebaseFirestore
 import Foundation
 import Observation
 
@@ -34,13 +35,31 @@ final class AppState {
         didSet { if !isRegistering { updateSignedIn() } }
     }
 
+    // Profiel van wie is ingelogd, bv. voor de profielfoto rechtsboven.
+    var profile = ProfileDetails()
+
     private var authListener: AuthStateDidChangeListenerHandle?
+    private var profileListener: ListenerRegistration?
 
     func startListeningToAuth() {
         guard authListener == nil else { return }
         isSignedIn = Auth.auth().currentUser != nil
         authListener = Auth.auth().addStateDidChangeListener { _, _ in
             self.updateSignedIn()
+            self.listenToProfile()
+        }
+        listenToProfile()
+    }
+
+    private func listenToProfile() {
+        profileListener?.remove()
+        profileListener = nil
+        guard let uid = Auth.auth().currentUser?.uid else {
+            profile = ProfileDetails()
+            return
+        }
+        profileListener = ProfileService().listenToProfile(uid: uid) { loaded, _ in
+            self.profile = loaded
         }
     }
 

@@ -53,9 +53,7 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     searchBar
                     NavigationLink { ProfileView() } label: {
-                        Image(systemName: "person")
-                            .font(.title3)
-                            .foregroundStyle(Color.textPrimary)
+                        ProfilePhoto(profile: AppState.shared.profile, size: 44)
                             .frame(width: 48, height: 48)
                             .contentShape(.circle)
                     }
