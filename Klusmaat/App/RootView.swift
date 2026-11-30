@@ -4,6 +4,14 @@ struct RootView: View {
     @Bindable private var state = AppState.shared
 
     var body: some View {
+        if state.isSignedIn {
+            tabs
+        } else {
+            AccountView()
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: tabSelection) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 Tab(value: tab) {
@@ -58,7 +66,7 @@ struct RootView: View {
         case .search: HomeView()
         case .overview: OverviewView()
         case .replies: MessagesView()
-        case .profile: AccountView()
+        case .profile: NavigationStack { ProfileView() }
         }
     }
 

@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Profielfoto's: ingelogde gebruikers mogen ze zien, alleen jij mag je eigen
+    // foto uploaden. Maximaal 5 MB en alleen afbeeldingen.
+    match /profilePhotos/{uid}/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

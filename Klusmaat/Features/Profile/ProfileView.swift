@@ -62,23 +62,16 @@ struct ProfileView: View {
     }
 
     private func signOut() {
-        do {
-            try Auth.auth().signOut()
+        if let error = AuthService().signOut() {
+            AppState.shared.show(error, icon: "exclamationmark.triangle.fill", style: .info)
+        } else {
             AppState.shared.show("Je bent uitgelogd", icon: "rectangle.portrait.and.arrow.right", style: .info)
-        } catch {
-            AppState.shared.show("Uitloggen is niet gelukt. Probeer het opnieuw.",
-                                 icon: "exclamationmark.triangle.fill", style: .info)
         }
     }
 
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
-            Text(profile.initials)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Color.brandGreen)
-                .frame(width: 72, height: 72)
-                .background(Color.sage.opacity(0.5), in: .circle)
-                .accessibilityHidden(true)
+            ProfilePhoto(profile: profile)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(profile.name.isEmpty ? "Nieuw profiel" : profile.name)

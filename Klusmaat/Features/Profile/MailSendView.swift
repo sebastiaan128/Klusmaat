@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct MailSendView: View {
+  var onBack: () -> Void
+
   var body: some View {
     ProfilePage {
 
@@ -20,7 +22,7 @@ struct MailSendView: View {
           .multilineTextAlignment(.center)
           .padding(.bottom, 20)
 
-        NavigationLink(destination: LoginView()) {
+        Button(action: onBack) {
           Text("Terug naar inloggen")
             .fontWeight(.semibold)
             .foregroundColor(.white)
@@ -44,5 +46,5 @@ struct MailSendView: View {
 }
 
 #Preview {
-  NavigationStack { MailSendView() }
+  NavigationStack { MailSendView {} }
 }

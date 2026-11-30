@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Profielen: ingelogde gebruikers mogen profielen lezen,
+    // maar alleen hun eigen profiel aanpassen.
+    match /users/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Gebruikersnamen: iedereen mag checken of een naam vrij is (dat gebeurt
+    // voor het registreren). Een naam claimen kan maar één keer, voor jezelf.
+    match /usernames/{username} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

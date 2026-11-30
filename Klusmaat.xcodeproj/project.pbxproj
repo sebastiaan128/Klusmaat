@@ -14,6 +14,7 @@
 		70940ED8309FA2D1007B6DE6 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 70940ED7309FA2D1007B6DE6 /* FirebaseCrashlytics */; };
 		70940EEA309FA2D1007B6DE6 /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = 70940EE9309FA2D1007B6DE6 /* FirebasePerformance */; };
 		7A1F00022F00000100A0B0C1 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1F00012F00000100A0B0C1 /* FirebaseFirestore */; };
+		7A1F00042F00000100A0B0C1 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1F00032F00000100A0B0C1 /* FirebaseStorage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 				70940ECE309FA2D1007B6DE6 /* FirebaseAppCheck in Frameworks */,
 				70940ED2309FA2D1007B6DE6 /* FirebaseAuth in Frameworks */,
 				7A1F00022F00000100A0B0C1 /* FirebaseFirestore in Frameworks */,
+				7A1F00042F00000100A0B0C1 /* FirebaseStorage in Frameworks */,
 				70940EEA309FA2D1007B6DE6 /* FirebasePerformance in Frameworks */,
 				70940ED8309FA2D1007B6DE6 /* FirebaseCrashlytics in Frameworks */,
 				70940ED6309FA2D1007B6DE6 /* FirebaseCore in Frameworks */,
@@ -90,6 +92,7 @@
 				70940ECD309FA2D1007B6DE6 /* FirebaseAppCheck */,
 				70940ED1309FA2D1007B6DE6 /* FirebaseAuth */,
 				7A1F00012F00000100A0B0C1 /* FirebaseFirestore */,
+				7A1F00032F00000100A0B0C1 /* FirebaseStorage */,
 				70940ED5309FA2D1007B6DE6 /* FirebaseCore */,
 				70940ED7309FA2D1007B6DE6 /* FirebaseCrashlytics */,
 				70940EE9309FA2D1007B6DE6 /* FirebasePerformance */,
@@ -429,6 +432,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 70434E2C3093927C00485530 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		7A1F00032F00000100A0B0C1 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 70434E2C3093927C00485530 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

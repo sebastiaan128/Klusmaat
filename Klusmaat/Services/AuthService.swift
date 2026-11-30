@@ -31,6 +31,36 @@ final class AuthService {
     }
   }
 
+  func signOut() -> String? {
+    do {
+      try Auth.auth().signOut()
+      return nil
+    } catch {
+      return "Uitloggen is niet gelukt. Probeer het opnieuw."
+    }
+  }
+
+  func sendPasswordReset(email: String, completion: @escaping (String?) -> Void) {
+    Auth.auth().sendPasswordReset(withEmail: email) { error in
+      completion(error.map { Self.passwordResetMessage(for: $0) })
+    }
+  }
+
+  private static func passwordResetMessage(for error: Error) -> String {
+    switch AuthErrorCode(rawValue: (error as NSError).code) {
+    case .invalidEmail:
+      "Vul een geldig e-mailadres in."
+    case .userNotFound:
+      "Er is geen account met dit e-mailadres."
+    case .tooManyRequests:
+      "Te veel verzoeken. Probeer het later opnieuw."
+    case .networkError:
+      "Controleer je internetverbinding en probeer het opnieuw."
+    default:
+      "Er ging iets mis. Probeer het later opnieuw."
+    }
+  }
+
   private static func loginMessage(for error: Error) -> String {
     switch AuthErrorCode(rawValue: (error as NSError).code) {
     case .invalidCredential, .wrongPassword, .userNotFound:

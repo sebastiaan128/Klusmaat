@@ -1,4 +1,5 @@
 import FirebaseAuth
+import PhotosUI
 import SwiftUI
 
 struct EditProfileView: View {
@@ -12,6 +13,8 @@ struct EditProfileView: View {
     @State private var draft: ProfileDetails
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var isUploadingPhoto = false
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
 
@@ -20,12 +23,14 @@ struct EditProfileView: View {
     }
 
     private var canSave: Bool {
-        !draft.firstName.trimmed.isEmpty && !draft.lastName.trimmed.isEmpty && !isSaving
+        !draft.firstName.trimmed.isEmpty && !draft.lastName.trimmed.isEmpty && !isSaving && !isUploadingPhoto
     }
 
     var body: some View {
         ProfilePage {
             VStack(alignment: .leading, spacing: 28) {
+                photoSection
+
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Persoonsgegevens")
                         .font(.headline)
@@ -98,6 +103,7 @@ struct EditProfileView: View {
                 .disabled(!canSave)
             }
         }
+        .onChange(of: selectedPhoto) { uploadPhoto() }
         .navigationTitle("Gegevens bewerken")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -105,6 +111,41 @@ struct EditProfileView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Annuleer") { dismiss() }
                     .foregroundStyle(Color.brandGreen)
+            }
+        }
+    }
+
+    private var photoSection: some View {
+        HStack(spacing: 16) {
+            ProfilePhoto(profile: draft)
+            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                HStack(spacing: 8) {
+                    if isUploadingPhoto { ProgressView() }
+                    Text(isUploadingPhoto ? "Uploaden..." : "Kies een profielfoto")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.brandGreen)
+            }
+            .disabled(isUploadingPhoto)
+        }
+    }
+
+    private func uploadPhoto() {
+        guard let selectedPhoto, let user = Auth.auth().currentUser else { return }
+        errorMessage = nil
+        isUploadingPhoto = true
+
+        Task {
+            let data = try? await selectedPhoto.loadTransferable(type: Data.self)
+            guard let data, let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.6) else {
+                isUploadingPhoto = false
+                errorMessage = "Deze foto kan niet worden gebruikt. Kies een andere."
+                return
+            }
+            ProfileService().uploadPhoto(jpeg, uid: user.uid) { photoURL, error in
+                isUploadingPhoto = false
+                errorMessage = error
+                if let photoURL { draft.photoURL = photoURL }
             }
         }
     }

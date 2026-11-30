@@ -12,6 +12,7 @@ struct ProfileDetails: Codable, Equatable {
     var reviewCount: Int
     var jobsPosted: Int
     var timesHelped: Int
+    var photoURL: String?
 
     init(username: String = "", firstName: String = "", lastName: String = "", email: String = "",
          city: String = "", about: String = "", memberSince: Date = .now) {

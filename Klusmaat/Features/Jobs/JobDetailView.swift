@@ -263,6 +263,7 @@ struct JobDetailView: View {
                                             titleVisibility: .visible) {
                             Button("Aanbod intrekken", role: .destructive) {
                                 activity.withdrawHelp(for: job)
+                                ProfileService().addToCounter("timesHelped", amount: -1)
                                 AppState.shared.show("Je hulpaanbod is ingetrokken", icon: "arrow.uturn.backward.circle.fill",
                                                      style: .info)
                             }
@@ -282,6 +283,7 @@ struct JobDetailView: View {
                                         titleVisibility: .visible) {
                         Button("Ja, ik wil helpen") {
                             activity.offerHelp(for: job)
+                            ProfileService().addToCounter("timesHelped")
                             AppState.shared.show("Je helpt mee met ‘\(job.title)’", icon: "hand.thumbsup.fill",
                                                  destination: .helping)
                         }
