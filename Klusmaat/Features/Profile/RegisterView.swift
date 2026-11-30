@@ -199,12 +199,13 @@ struct RegisterView: View {
         let profile = ProfileDetails(
             username: username.trimmed.lowercased(),
             firstName: firstName.trimmed,
-            lastName: lastName.trimmed,
-            email: email.trimmed
+            lastName: lastName.trimmed
         )
-        AuthService().registerUser(profile, password: password) { error in
+        AppState.shared.isRegistering = true
+        AuthService().registerUser(profile, email: email.trimmed, password: password) { error in
             isRegistering = false
             errorMessage = error
+            AppState.shared.isRegistering = false
             if error == nil { AppState.shared.show("Welkom! Je account is aangemaakt", icon: "party.popper.fill") }
         }
     }

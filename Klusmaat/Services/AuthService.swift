@@ -2,7 +2,7 @@ import FirebaseAuth
 import Foundation
 
 final class AuthService {
-  func registerUser(_ profile: ProfileDetails, password: String, completion: @escaping (String?) -> Void) {
+  func registerUser(_ profile: ProfileDetails, email: String, password: String, completion: @escaping (String?) -> Void) {
     let profileService = ProfileService()
 
     profileService.isUsernameTaken(profile.username) { isTaken in
@@ -15,12 +15,19 @@ final class AuthService {
         return
       }
 
-      Auth.auth().createUser(withEmail: profile.email, password: password) { result, error in
+      Auth.auth().createUser(withEmail: email, password: password) { result, error in
         guard let user = result?.user else {
           completion(error.map { Self.registrationMessage(for: $0) })
           return
         }
-        profileService.createProfile(profile, uid: user.uid, completion: completion)
+        profileService.createProfile(profile, uid: user.uid) { error in
+          guard let error else {
+            completion(nil)
+            return
+          }
+          // Profiel opslaan mislukt: verwijder het account weer, zodat je opnieuw kunt registreren.
+          user.delete { _ in completion(error) }
+        }
       }
     }
   }
@@ -50,8 +57,6 @@ final class AuthService {
     switch AuthErrorCode(rawValue: (error as NSError).code) {
     case .invalidEmail:
       "Vul een geldig e-mailadres in."
-    case .userNotFound:
-      "Er is geen account met dit e-mailadres."
     case .tooManyRequests:
       "Te veel verzoeken. Probeer het later opnieuw."
     case .networkError:

@@ -29,18 +29,26 @@ final class AppState {
     var isShowingPost = false
     var isTabBarHidden = false
     var isSignedIn = false
+    // Tijdens het registreren blijft het registratiescherm staan tot ook het profiel is opgeslagen.
+    var isRegistering = false {
+        didSet { if !isRegistering { updateSignedIn() } }
+    }
 
     private var authListener: AuthStateDidChangeListenerHandle?
 
     func startListeningToAuth() {
         guard authListener == nil else { return }
         isSignedIn = Auth.auth().currentUser != nil
-        authListener = Auth.auth().addStateDidChangeListener { _, user in
-            let signedIn = user != nil
-            guard signedIn != self.isSignedIn else { return }
-            self.isSignedIn = signedIn
-            self.selectedTab = .search
+        authListener = Auth.auth().addStateDidChangeListener { _, _ in
+            self.updateSignedIn()
         }
+    }
+
+    private func updateSignedIn() {
+        let signedIn = Auth.auth().currentUser != nil
+        guard !isRegistering, signedIn != isSignedIn else { return }
+        isSignedIn = signedIn
+        selectedTab = .search
     }
 
     func show(_ message: String, icon: String = "checkmark.circle.fill",

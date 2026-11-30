@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ProfileView: View {
     @State private var profile = ProfileDetails()
+    @State private var stats = ProfileStats()
     @State private var isLoading = true
     @State private var listener: ListenerRegistration?
 
@@ -19,6 +20,7 @@ struct ProfileView: View {
         }
         .onAppear(perform: startListening)
         .onDisappear { listener?.remove() }
+        .task { await loadStats() }
     }
 
     private var content: some View {
@@ -55,10 +57,18 @@ struct ProfileView: View {
     private func startListening() {
         guard let user = Auth.auth().currentUser else { return }
         listener?.remove()
-        listener = ProfileService().listenToProfile(uid: user.uid) { loaded in
-            profile = loaded ?? ProfileDetails(email: user.email ?? "")
+        listener = ProfileService().listenToProfile(uid: user.uid) { loaded, error in
+            profile = loaded
             isLoading = false
+            if let error {
+                AppState.shared.show(error, icon: "exclamationmark.triangle.fill", style: .info)
+            }
         }
+    }
+
+    private func loadStats() async {
+        guard let user = Auth.auth().currentUser else { return }
+        stats = await ProfileService().loadStats(uid: user.uid)
     }
 
     private func signOut() {
@@ -104,18 +114,18 @@ struct ProfileView: View {
     }
 
     private var ratingText: String {
-        if profile.reviewCount == 0 { return "Nog geen reviews" }
-        return "\(profile.rating.formatted(.number.precision(.fractionLength(1)))) · \(profile.reviewCount) reviews"
+        if stats.reviewCount == 0 { return "Nog geen reviews" }
+        return "\(stats.rating.formatted(.number.precision(.fractionLength(1)))) · \(stats.reviewCount) reviews"
     }
 
     private var statistics: some View {
         HStack(spacing: 16) {
-            statistic(profile.jobsPosted, label: "Klussen geplaatst")
+            statistic(stats.jobsPosted, label: "Klussen geplaatst")
             Rectangle()
                 .fill(Color.linen)
                 .frame(width: 1, height: 36)
                 .accessibilityHidden(true)
-            statistic(profile.timesHelped, label: "Keer geholpen")
+            statistic(stats.timesHelped, label: "Keer geholpen")
         }
         .padding(.vertical, 18)
         .padding(.horizontal, 12)
@@ -153,7 +163,7 @@ struct ProfileView: View {
             Divider().overlay(Color.linen)
             detail("Gebruikersnaam", value: profile.username, icon: "at")
             Divider().overlay(Color.linen)
-            detail("E-mailadres", value: profile.email, icon: "envelope")
+            detail("E-mailadres", value: Auth.auth().currentUser?.email ?? "", icon: "envelope")
             Divider().overlay(Color.linen)
             detail("Woonplaats", value: profile.city, icon: "mappin.and.ellipse")
         }

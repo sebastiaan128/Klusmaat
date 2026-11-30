@@ -1,6 +1,6 @@
-import FirebaseAuth
 import FirebaseFirestore
 import FirebaseStorage
+import Foundation
 
 final class ProfileService {
   private let db = Firestore.firestore()
@@ -14,36 +14,23 @@ final class ProfileService {
 
   func createProfile(_ profile: ProfileDetails, uid: String, completion: @escaping (String?) -> Void) {
     let batch = db.batch()
-    do {
-      try batch.setData(from: profile, forDocument: db.collection("users").document(uid))
-    } catch {
-      completion(Self.errorMessage)
-      return
-    }
+    batch.setData(profile.newAccountFields, forDocument: db.collection("users").document(uid))
     batch.setData(["uid": uid], forDocument: db.collection("usernames").document(profile.username))
     batch.commit { error in
       completion(error == nil ? nil : Self.errorMessage)
     }
   }
 
+  // Schrijft alleen de bewerkbare velden weg, zodat de rest van het document blijft staan.
   func saveProfile(_ profile: ProfileDetails, uid: String, completion: @escaping (String?) -> Void) {
-    do {
-      try db.collection("users").document(uid).setData(from: profile, merge: true) { error in
-        completion(error == nil ? nil : Self.errorMessage)
-      }
-    } catch {
-      completion(Self.errorMessage)
+    db.collection("users").document(uid).setData(profile.editableFields, merge: true) { error in
+      completion(error == nil ? nil : Self.errorMessage)
     }
   }
 
-  // Telt 1 op bij een teller in het profiel, bijvoorbeeld "jobsPosted" of "timesHelped".
-  func addToCounter(_ field: String, amount: Int = 1) {
-    guard let uid = Auth.auth().currentUser?.uid else { return }
-    db.collection("users").document(uid).setData([field: FieldValue.increment(Int64(amount))], merge: true)
-  }
-
+  // Uploadt de foto en geeft de link terug. De link komt pas in het profiel als je op Opslaan drukt.
   func uploadPhoto(_ imageData: Data, uid: String, completion: @escaping (String?, String?) -> Void) {
-    let photo = Storage.storage().reference().child("profile-photos/\(uid)/photo.jpg")
+    let photo = Storage.storage().reference().child("profile-photos/\(uid)/\(UUID().uuidString).jpg")
     let metadata = StorageMetadata()
     metadata.contentType = "image/jpeg"
 
@@ -53,21 +40,39 @@ final class ProfileService {
         return
       }
       photo.downloadURL { url, _ in
-        guard let url else {
-          completion(nil, Self.errorMessage)
-          return
-        }
-        self.db.collection("users").document(uid).setData(["photoURL": url.absoluteString], merge: true) { error in
-          completion(error == nil ? url.absoluteString : nil, error == nil ? nil : Self.errorMessage)
-        }
+        completion(url?.absoluteString, url == nil ? Self.errorMessage : nil)
       }
     }
   }
 
-  func listenToProfile(uid: String, onChange: @escaping (ProfileDetails?) -> Void) -> ListenerRegistration {
-    db.collection("users").document(uid).addSnapshotListener { snapshot, _ in
-      guard let snapshot else { return }
-      onChange(try? snapshot.data(as: ProfileDetails.self))
+  // Geeft het profiel bij elke wijziging door. Bij een fout komt er een foutmelding mee.
+  func listenToProfile(uid: String, onChange: @escaping (ProfileDetails, String?) -> Void) -> ListenerRegistration {
+    db.collection("users").document(uid).addSnapshotListener { snapshot, error in
+      let profile = ProfileDetails(data: snapshot?.data() ?? [:])
+      onChange(profile, error == nil ? nil : "Je profiel kon niet worden geladen.")
     }
+  }
+
+  // Telt klussen en reviews in de database, in plaats van tellers die iemand zelf kan aanpassen.
+  func loadStats(uid: String) async -> ProfileStats {
+    var stats = ProfileStats()
+    let jobs = db.collection("jobs")
+
+    let posted = try? await jobs.whereField("requester_id", isEqualTo: uid)
+      .count.getAggregation(source: .server)
+    stats.jobsPosted = posted?.count.intValue ?? 0
+
+    let helped = try? await jobs.whereField("helper_id", isEqualTo: uid)
+      .whereField("status", isEqualTo: "closed")
+      .count.getAggregation(source: .server)
+    stats.timesHelped = helped?.count.intValue ?? 0
+
+    let reviews = try? await db.collection("reviews").whereField("reviewee_id", isEqualTo: uid).getDocuments()
+    let ratings = reviews?.documents.compactMap { ($0.data()["rating"] as? NSNumber)?.doubleValue } ?? []
+    stats.reviewCount = ratings.count
+    if !ratings.isEmpty {
+      stats.rating = ratings.reduce(0, +) / Double(ratings.count)
+    }
+    return stats
   }
 }

@@ -36,17 +36,40 @@ service cloud.firestore {
         && review.created_at == request.time;
     }
 
+    // Profielen. Je mag alleen je eigen profiel aanmaken en aanpassen, en alleen
+    // de profielvelden. Ratings en tellers worden berekend uit jobs en reviews.
     match /users/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Een gebruikersnaam in je profiel moet ook echt van jou zijn in usernames.
+      function ownsUsername() {
+        return !request.resource.data.keys().hasAny(["username"])
+          || getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == userId;
+      }
+
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(["first_name", "last_name", "created_at",
+            "username", "city", "about", "photo_url"])
+        && ownsUsername();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["first_name", "last_name", "city", "about", "photo_url"]);
       allow delete: if false;
     }
 
     // Gebruikersnamen: iedereen mag checken of een naam vrij is (dat gebeurt
-    // voor het registreren). Een naam claimen kan maar één keer, voor jezelf.
+    // voor het registreren). Een naam claim je samen met je profiel, in één batch;
+    // omdat username in je profiel daarna niet meer mag veranderen, kun je maar één naam claimen.
     match /usernames/{username} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && username.matches("^[a-z0-9._]{3,20}$")
+        && request.resource.data.keys().hasOnly(["uid"])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
       allow update, delete: if false;
     }
 

@@ -197,7 +197,6 @@ struct PostJobView: View {
             timing: PostedJob.timing(for: chosenDate), duration: duration,
             toolsProvided: toolsProvided, wasteRemoved: wasteRemoved
         ))
-        ProfileService().addToCounter("jobsPosted")
         dismiss()
         onPosted()
     }
