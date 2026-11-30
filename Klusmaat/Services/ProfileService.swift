@@ -43,7 +43,7 @@ final class ProfileService {
   }
 
   func uploadPhoto(_ imageData: Data, uid: String, completion: @escaping (String?, String?) -> Void) {
-    let photo = Storage.storage().reference().child("profilePhotos/\(uid)/photo.jpg")
+    let photo = Storage.storage().reference().child("profile-photos/\(uid)/photo.jpg")
     let metadata = StorageMetadata()
     metadata.contentType = "image/jpeg"
 

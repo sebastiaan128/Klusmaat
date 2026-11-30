@@ -137,7 +137,7 @@ struct EditProfileView: View {
 
         Task {
             let data = try? await selectedPhoto.loadTransferable(type: Data.self)
-            guard let data, let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.6) else {
+            guard let data, let jpeg = UIImage(data: data)?.smallJPEG() else {
                 isUploadingPhoto = false
                 errorMessage = "Deze foto kan niet worden gebruikt. Kies een andere."
                 return
@@ -170,6 +170,18 @@ struct EditProfileView: View {
                 AppState.shared.show("Je gegevens zijn opgeslagen")
             }
         }
+    }
+}
+
+private extension UIImage {
+    // Maakt de foto maximaal 800 pixels breed of hoog, zodat hij ruim onder de 2 MB blijft.
+    func smallJPEG() -> Data? {
+        let scale = min(1, 800 / max(size.width, size.height))
+        let newSize = CGSize(width: size.width * scale, height: size.height * scale)
+        let resized = UIGraphicsImageRenderer(size: newSize).image { _ in
+            draw(in: CGRect(origin: .zero, size: newSize))
+        }
+        return resized.jpegData(compressionQuality: 0.7)
     }
 }
 
