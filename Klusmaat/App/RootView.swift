@@ -4,44 +4,23 @@ struct RootView: View {
     @Bindable private var state = AppState.shared
 
     var body: some View {
-        if state.isSignedIn {
-            tabs
-        } else {
-            AccountView()
-        }
-    }
-
-    private var tabs: some View {
+        // Iedereen kan de app gebruiken; inloggen gebeurt via het tabblad Profiel.
+        // Native tabbalk van iOS; Plaatsen staat als tabblad in het midden maar opent het formulier.
         TabView(selection: tabSelection) {
-            ForEach(AppTab.allCases, id: \.self) { tab in
-                Tab(value: tab) {
-                    content(for: tab)
-                } label: {
-                    Label {
-                        Text(tab.title)
-                    } icon: {
-                        Image(uiImage: icon(tab.icon))
-                            .environment(\.symbolVariants, .none)
-                    }
-                }
-            }
+            tab(.search)
+            tab(.overview)
 
-            Tab(value: AppTab?.none, role: .prominent) {
+            Tab(value: TabItem.post) {
                 Color.clear
             } label: {
-                Label("Klus plaatsen", systemImage: "plus")
+                tabLabel("Plaatsen", icon: "camera", isSelected: false)
             }
+
+            tab(.replies)
+            tab(.profile)
         }
         .background(KeyboardDismissOnTap())
         .tint(.brandGreen)
-        .overlay {
-            ZStack(alignment: .bottomTrailing) {
-                Color.clear
-                if !state.isTabBarHidden { postButtonFace }
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        }
         .sheet(isPresented: $state.isShowingPost) {
             PostJobView {
                 state.show("Je klus is geplaatst", icon: "checkmark.circle.fill", destination: .posted)
@@ -49,15 +28,30 @@ struct RootView: View {
         }
     }
 
-    private var postButtonFace: some View {
-        Image(systemName: "plus")
-            .font(.title2.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(width: 62, height: 62)
-            .glassEffect(.regular.tint(.brandGreen), in: .circle)
-            .padding(.trailing, 21)
-            .padding(.bottom, 21)
-            .accessibilityHidden(true)
+    private func tab(_ tab: AppTab) -> some TabContent<TabItem> {
+        Tab(value: TabItem.app(tab)) {
+            content(for: tab)
+        } label: {
+            tabLabel(tab.title, icon: tab.icon, isSelected: state.selectedTab == tab)
+        }
+    }
+
+    // De tabbalk maakt iconen standaard filled en groot; hier outline en kleiner, alleen het actieve tabblad filled.
+    private func tabLabel(_ title: String, icon name: String, isSelected: Bool) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(uiImage: icon(name, filled: isSelected))
+                .environment(\.symbolVariants, .none)
+        }
+    }
+
+    private func icon(_ name: String, filled: Bool) -> UIImage {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+        if filled, let image = UIImage(systemName: name + ".fill", withConfiguration: configuration) {
+            return image
+        }
+        return UIImage(systemName: name, withConfiguration: configuration) ?? UIImage()
     }
 
     @ViewBuilder
@@ -66,22 +60,42 @@ struct RootView: View {
         case .search: HomeView()
         case .overview: OverviewView()
         case .replies: MessagesView()
-        case .profile: NavigationStack { ProfileView() }
+        case .profile:
+            if state.isSignedIn {
+                NavigationStack { ProfileView() }
+            } else {
+                AccountView()
+            }
         }
     }
 
-    private func icon(_ name: String) -> UIImage {
-        let configuration = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
-        return UIImage(systemName: name, withConfiguration: configuration) ?? UIImage()
-    }
-
-    private var tabSelection: Binding<AppTab?> {
+    // Plaatsen kiezen wisselt niet van tabblad: het huidige tabblad blijft geselecteerd.
+    private var tabSelection: Binding<TabItem> {
         Binding {
-            state.selectedTab
-        } set: { tab in
-            if let tab { state.selectedTab = tab } else { state.isShowingPost = true }
+            .app(state.selectedTab)
+        } set: { item in
+            switch item {
+            case .app(let tab): state.selectedTab = tab
+            case .post: post()
+            }
         }
     }
+
+    // Ingelogd opent het formulier, anders het inlogscherm.
+    private func post() {
+        if state.isSignedIn {
+            state.isShowingPost = true
+        } else {
+            state.selectedTab = .profile
+            state.show("Log in om een klus te plaatsen", icon: "person.crop.circle", style: .info)
+        }
+    }
+}
+
+// Waarde per tabblad in de tabbalk; Plaatsen is een actie en geen scherm.
+private enum TabItem: Hashable {
+    case app(AppTab)
+    case post
 }
 
 #Preview {
