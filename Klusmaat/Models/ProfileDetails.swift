@@ -6,16 +6,18 @@ import Foundation
 struct ProfileDetails: Equatable {
     var username = ""
     var firstName = ""
+    var lastNamePrefix = ""
     var lastName = ""
     var city = ""
     var about = ""
     var photoURL: String?
     var memberSince = Date.now
 
-    init(username: String = "", firstName: String = "", lastName: String = "",
+    init(username: String = "", firstName: String = "", lastNamePrefix: String = "", lastName: String = "",
          city: String = "", about: String = "") {
         self.username = username
         self.firstName = firstName
+        self.lastNamePrefix = lastNamePrefix
         self.lastName = lastName
         self.city = city
         self.about = about
@@ -26,6 +28,7 @@ struct ProfileDetails: Equatable {
     init(data: [String: Any]) {
         username = data["username"] as? String ?? ""
         firstName = data["first_name"] as? String ?? ""
+        lastNamePrefix = data["last_name_prefix"] as? String ?? ""
         lastName = data["last_name"] as? String ?? ""
         city = data["city"] as? String ?? ""
         about = data["about"] as? String ?? ""
@@ -37,6 +40,7 @@ struct ProfileDetails: Equatable {
     var editableFields: [String: Any] {
         var fields: [String: Any] = [
             "first_name": firstName,
+            "last_name_prefix": lastNamePrefix,
             "last_name": lastName,
             "city": city,
             "about": about,
@@ -54,7 +58,7 @@ struct ProfileDetails: Equatable {
     }
 
     var name: String {
-        "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces)
+        JobFormat.fullName(first: firstName, prefix: lastNamePrefix, last: lastName)
     }
 
     var initials: String {

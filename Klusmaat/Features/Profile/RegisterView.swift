@@ -6,6 +6,7 @@ struct RegisterView: View {
     private enum Field: Hashable {
         case username
         case firstName
+        case lastNamePrefix
         case lastName
         case email
         case password
@@ -14,6 +15,7 @@ struct RegisterView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var username = ""
     @State private var firstName = ""
+    @State private var lastNamePrefix = ""
     @State private var lastName = ""
     @State private var email = ""
     @State private var password = ""
@@ -73,6 +75,7 @@ struct RegisterView: View {
                 }
 
                 if step == 1 { nextButton.padding(.top, 24) } else { registerButtons.padding(.top, 16) }
+                if step == 1 { GoogleSignInButton().padding(.top, 16) }
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -105,8 +108,19 @@ struct RegisterView: View {
                         .textInputAutocapitalization(.words)
                         .focused($focusedField, equals: .firstName)
                         .submitLabel(.next)
-                        .onSubmit { focusedField = .lastName }
+                        .onSubmit { focusedField = .lastNamePrefix }
                 }
+                AuthInput(icon: "person", isFocused: focusedField == .lastNamePrefix) {
+                    TextField("Tussenv.", text: $lastNamePrefix)
+                        .textInputAutocapitalization(.never)
+                        .focused($focusedField, equals: .lastNamePrefix)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .lastName }
+                        .accessibilityLabel("Tussenvoegsel (optioneel)")
+                }
+                .frame(maxWidth: 110)
+            }
+            HStack(spacing: 12) {
                 AuthInput(icon: "person", isFocused: focusedField == .lastName) {
                     TextField("Achternaam", text: $lastName)
                         .textContentType(.familyName)
@@ -289,6 +303,7 @@ struct RegisterView: View {
         let profile = ProfileDetails(
             username: username.trimmed.lowercased(),
             firstName: firstName.trimmed,
+            lastNamePrefix: lastNamePrefix.trimmed,
             lastName: lastName.trimmed
         )
         AppState.shared.isRegistering = true

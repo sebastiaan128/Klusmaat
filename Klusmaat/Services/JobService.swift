@@ -1,81 +1,219 @@
+import FirebaseFirestore
+import FirebaseStorage
 import Foundation
+import Observation
 
-final class JobService {
-    static let sampleJobs: [Job] = [
-        Job(id: "1", title: "Heg snoeien in de voortuin", category: .garden, distance: "400 m", distanceMeters: 400, pay: 40,
-             dateLabel: "Za 10 okt", timing: .weekend, duration: .halfDay, hoursAgo: 2,
-             photos: photo("klusmaat-1-1", "klusmaat-1-2", "klusmaat-1-3"), toolsProvided: true,
-             description: "Ongeveer 6 meter heg langs de stoep, gereedschap is aanwezig. "
-                 + "De heg is al een paar jaar niet goed bijgehouden, dus hij is aan de bovenkant flink "
-                 + "uitgegroeid. Het groenafval mag in de container achter het huis. Koffie en "
-                 + "appeltaart staan klaar, en als het uitkomt kun je ook meteen even naar de "
-                 + "klimop aan de zijgevel kijken.",
-             summary: "6 meter heg bijknippen, gereedschap ligt klaar.",
-             owner: "Anouk", postedAgo: "2 uur geleden"),
-        Job(id: "2", title: "Kast in elkaar zetten", category: .assembly, distance: "1,2 km", distanceMeters: 1200, pay: 35,
-             dateLabel: "Di 13 okt", timing: .thisWeek, duration: .halfDay, hoursAgo: 20,
-             photos: photo("klusmaat-2-1"),
-             description: "IKEA Pax, handleiding kwijt. Twee linkerhanden hier.",
-             summary: "IKEA Pax-kast in elkaar zetten zonder handleiding.",
-             owner: "Samir", postedAgo: "gisteren"),
-        Job(id: "3", title: "Lekkende kraan in de keuken", category: .repair, distance: "800 m", distanceMeters: 800, pay: 25,
-             dateLabel: "Deze week", timing: .thisWeek, hoursAgo: 5,
-             photos: photo("klusmaat-3-1", "klusmaat-3-2"), toolsProvided: true,
-             description: "Druppelt al een week, nieuwe leertjes liggen klaar. Ik heb zelf al "
-                 + "geprobeerd de kraan open te draaien maar de moer zit muurvast. Waarschijnlijk "
-                 + "moet de hoofdkraan even dicht, die zit in de meterkast. Liefst deze week nog, "
-                 + "want de waterrekening loopt op.",
-             summary: "Kraanleertjes vervangen, nieuwe leertjes liggen klaar.",
-             owner: "Ria", postedAgo: "vandaag"),
-        Job(id: "4", title: "Gras maaien en onkruid wieden", category: .garden, distance: "1,5 km", distanceMeters: 1500, pay: 30,
-             dateLabel: "In het weekend", timing: .weekend, hoursAgo: 72, toolsProvided: true,
-             description: "Achtertuin van zo'n 30 m², maaier staat in de schuur.",
-             summary: "30 m² gras maaien en onkruid wieden.",
-             owner: "Joost", postedAgo: "3 dagen geleden"),
-        Job(id: "5", title: "Schilderij en planken ophangen", category: .indoor, distance: "2,0 km", distanceMeters: 2000, pay: 20,
-             hoursAgo: 22,
-             description: "Drie planken en een grote spiegel, boor heb ik niet.",
-             summary: "3 planken en een spiegel ophangen, neem een boor mee.",
-             owner: "Fatima", postedAgo: "gisteren"),
-        Job(id: "6", title: "Fietsband plakken", category: .repair, distance: "600 m", distanceMeters: 600, pay: 15,
-             dateLabel: "Voor vrijdag", timing: .thisWeek, hoursAgo: 1,
-             photos: photo("klusmaat-6-1"),
-             description: "Achterband is lek, liefst voor het weekend.",
-             summary: "Lekke achterband van een fiets plakken.",
-             owner: "Kees", postedAgo: "1 uur geleden"),
-        Job(id: "7", title: "Verhuisdozen naar de zolder", category: .pickup, distance: "900 m", distanceMeters: 900, pay: 25,
-             dateLabel: "Zo 11 okt", timing: .weekend, hoursAgo: 8,
-             description: "Twaalf dozen van de gang naar de zolder, vaste trap aanwezig.",
-             summary: "12 verhuisdozen naar zolder sjouwen.",
-             owner: "Lotte", postedAgo: "vandaag"),
-        Job(id: "8", title: "Dakgoot leeghalen", category: .repair, distance: "2,6 km", distanceMeters: 2600, pay: 35,
-             dateLabel: "Deze week", timing: .thisWeek, hoursAgo: 6, wasteRemoved: true,
-             description: "Goot aan de achterkant zit vol bladeren, ladder staat klaar.",
-             summary: "Bladeren uit de dakgoot halen, ladder staat klaar.",
-             owner: "Henk", postedAgo: "vandaag"),
-        Job(id: "9", title: "Wasmachine aansluiten", category: .repair, distance: "3,1 km", distanceMeters: 3100, pay: 30,
-             dateLabel: "Ma 12 okt", timing: .thisWeek, hoursAgo: 26, toolsProvided: true,
-             description: "Nieuwe wasmachine staat er al, alleen aansluiten op kraan en afvoer.",
-             summary: "Nieuwe wasmachine aansluiten op kraan en afvoer.",
-             owner: "Daan", postedAgo: "gisteren"),
-        Job(id: "10", title: "Schutting beitsen", category: .painting, distance: "3,4 km", distanceMeters: 3400, pay: 60,
-             dateLabel: "Za 17 okt", timing: .weekend, duration: .halfDay, hoursAgo: 30, toolsProvided: true,
-             description: "Schutting van 10 meter, beits en kwasten zijn al gekocht.",
-             summary: "10 meter schutting beitsen, spullen zijn gekocht.",
-             owner: "Marloes", postedAgo: "gisteren"),
-        Job(id: "11", title: "Slaapkamer schilderen", category: .painting, distance: "4,8 km", distanceMeters: 4800, pay: 120,
-             duration: .fullDay, hoursAgo: 48, toolsProvided: true,
-             description: "Muren en plafond, ongeveer 14 m². Verf is in huis.",
-             summary: "Muren en plafond verven (14 m²), verf is er.",
-             owner: "Bram", postedAgo: "2 dagen geleden"),
-        Job(id: "12", title: "Coniferen kappen", category: .garden, distance: "7,5 km", distanceMeters: 7500, pay: 140,
-             dateLabel: "Za 24 okt", timing: .weekend, duration: .fullDay, hoursAgo: 96, wasteRemoved: true,
-             description: "Vier coniferen van zo'n 3 meter, het snoeiafval wordt opgehaald.",
-             summary: "4 coniferen van 3 meter kappen.",
-             owner: "Yvonne", postedAgo: "4 dagen geleden"),
-    ]
+// Alles wat een nieuwe klus nodig heeft. Wordt opgeslagen met dezelfde velden als web.
+struct JobDraft {
+    var title = ""
+    var type: JobType?
+    var subcategory: String?
+    var setting: JobSetting?
+    var summary = ""
+    var description = ""
+    var preferredDate: Date?
+    var duration: JobDuration?
+    var toolsProvided = false
+    var wasteRemoved = false
+    var price: Double = 0
+    var place: Place?
+    var photos: [Data] = []
+}
 
-    private static func photo(_ seeds: String...) -> [URL] {
-        seeds.map { URL(string: "https://picsum.photos/seed/\($0)/1200/800")! }
+enum JobService {
+    static let maxPhotos = 5
+
+    // Leest een klus uit Firestore, net als normalizeJob() op web.
+    static func job(id: String, data: [String: Any]) -> Job {
+        func date(_ key: String) -> Date? { (data[key] as? Timestamp)?.dateValue() }
+        let images: [String] = switch data["image_url"] {
+        case let list as [String]: list
+        case let text as String where !text.isEmpty: [text]
+        default: []
+        }
+        return Job(
+            id: id,
+            title: data["title"] as? String ?? "",
+            description: data["description"] as? String ?? "",
+            summary: data["summary"] as? String ?? "",
+            type: (data["category"] as? String).flatMap(JobType.init(rawValue:)),
+            subcategory: data["sub_category"] as? String,
+            setting: (data["setting"] as? String).flatMap(JobSetting.init(rawValue:)),
+            city: data["city"] as? String ?? "",
+            latitude: (data["latitude"] as? NSNumber)?.doubleValue,
+            longitude: (data["longitude"] as? NSNumber)?.doubleValue,
+            price: (data["price"] as? NSNumber)?.doubleValue ?? 0,
+            imageURLs: images.compactMap(URL.init(string:)),
+            status: JobStatus(firestore: data["status"] as? String),
+            requesterId: data["requester_id"] as? String ?? "",
+            helperId: data["helper_id"] as? String,
+            createdAt: date("created_at") ?? date("createdAt"),
+            updatedAt: date("updated_at"),
+            startedAt: date("started_at"),
+            closedAt: date("closed_at"),
+            closedReason: data["closed_reason"] as? String,
+            preferredDate: date("preferred_date"),
+            duration: (data["duration"] as? String).flatMap(JobDuration.init(rawValue:)),
+            toolsProvided: data["tools_provided"] as? Bool,
+            wasteRemoved: data["waste_removed"] as? Bool ?? false
+        )
+    }
+
+    // Oude klussen verwijzen naar een plaatje op de website ("…/assets/hamer-CDgn1wSC.png") dat niet
+    // meer bestaat. Net als op web tonen we dan het meegeleverde plaatje ("hamer").
+    static func bannerName(for url: URL) -> String? {
+        let name = url.lastPathComponent.split(separator: "-").first.map(String.init) ?? ""
+        let banners = ["betaald", "blad", "fiets", "hamer", "kraan", "kwast", "spanning"]
+        return url.path.contains("/assets/") && banners.contains(name) ? name : nil
+    }
+
+    static func create(_ draft: JobDraft, uid: String) async throws -> String {
+        guard let type = draft.type, let place = draft.place else { throw JobError.incomplete }
+        let db = Firestore.firestore()
+        let document = db.collection("jobs").document()
+        let photos = draft.photos.prefix(maxPhotos).map { _ in
+            Storage.storage().reference().child("job-photos/\(uid)/\(document.documentID)/\(UUID().uuidString).jpg")
+        }
+
+        do {
+            var urls: [String] = []
+            for (photo, data) in zip(photos, draft.photos) {
+                let metadata = StorageMetadata()
+                metadata.contentType = "image/jpeg"
+                _ = try await photo.putDataAsync(data, metadata: metadata)
+                urls.append(try await photo.downloadURL().absoluteString)
+            }
+
+            var fields: [String: Any] = [
+                "image_url": urls,
+                "requester_id": uid,
+                "helper_id": NSNull(),
+                "title": draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
+                "category": type.rawValue,
+                "sub_category": draft.subcategory ?? NSNull(),
+                "setting": draft.setting?.rawValue ?? NSNull(),
+                "description": draft.description.trimmingCharacters(in: .whitespacesAndNewlines),
+                "city": place.name,
+                "latitude": place.latitude,
+                "longitude": place.longitude,
+                "status": "open",
+                "created_at": FieldValue.serverTimestamp(),
+                "price": draft.price,
+                "tools_provided": draft.toolsProvided,
+                "waste_removed": draft.wasteRemoved,
+            ]
+            let summary = draft.summary.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !summary.isEmpty { fields["summary"] = summary }
+            if let date = draft.preferredDate { fields["preferred_date"] = Timestamp(date: date) }
+            if let duration = draft.duration { fields["duration"] = duration.rawValue }
+
+            try await document.setData(fields)
+            return document.documentID
+        } catch {
+            for photo in photos { try? await photo.delete() }
+            throw error
+        }
+    }
+
+    // Statuswijzigingen door de klusplaatser, gelijk aan src/firebase/jobActions.js op web.
+    static func finish(_ job: Job) async throws {
+        try await Firestore.firestore().collection("jobs").document(job.id).updateData([
+            "status": "closed", "closed_at": FieldValue.serverTimestamp(),
+        ])
+    }
+
+    static func cancel(_ job: Job) async throws {
+        try await Firestore.firestore().collection("jobs").document(job.id).updateData([
+            "status": "closed", "helper_id": NSNull(), "closed_reason": "cancelled",
+        ])
+    }
+
+    static func remove(_ job: Job) async throws {
+        try await Firestore.firestore().collection("jobs").document(job.id).updateData([
+            "status": "closed", "helper_id": NSNull(),
+        ])
+    }
+
+    static func canFinish(_ job: Job, userId: String?) -> Bool {
+        job.requesterId == userId && job.status == .reserved
+    }
+
+    static func canCancel(_ job: Job, userId: String?) -> Bool {
+        job.requesterId == userId && (job.status == .open || job.status == .reserved)
+    }
+
+    static func canRemove(_ job: Job, userId: String?) -> Bool {
+        job.requesterId == userId && job.status == .open
+    }
+
+    // Na een dag "Bezig" vragen we of de klus klaar is, net als shouldAskIfFinished() op web.
+    static func shouldAskIfFinished(_ job: Job, now: Date = .now) -> Bool {
+        guard job.status == .reserved, let startedAt = job.startedAt else { return false }
+        return now.timeIntervalSince(startedAt) > 24 * 60 * 60
+    }
+
+    enum JobError: LocalizedError {
+        case incomplete
+        var errorDescription: String? { "Vul alle verplichte velden in." }
+    }
+}
+
+// Houdt de klussen uit Firestore bij, net als listenToJobs() op web: alle open klussen,
+// plus jouw eigen klussen die Bezig of Afgerond zijn.
+@MainActor
+@Observable
+final class JobStore {
+    static let shared = JobStore()
+
+    private(set) var jobs: [Job] = []
+    private(set) var isLoading = true
+    private(set) var errorMessage: String?
+
+    @ObservationIgnored private var listeners: [ListenerRegistration] = []
+    @ObservationIgnored private var open: [Job] = []
+    @ObservationIgnored private var posted: [Job] = []
+    @ObservationIgnored private var helped: [Job] = []
+    @ObservationIgnored private var userId: String?
+    @ObservationIgnored private var hasStarted = false
+
+    func start(userId: String?) {
+        guard !hasStarted || userId != self.userId else { return }
+        hasStarted = true
+        self.userId = userId
+        listeners.forEach { $0.remove() }
+        posted = []
+        helped = []
+
+        let jobs = Firestore.firestore().collection("jobs")
+        listeners = [
+            jobs.whereField("status", isEqualTo: "open").addSnapshotListener { [weak self] snapshot, error in
+                self?.receive(snapshot, error) { self?.open = $0 }
+            },
+        ]
+        guard let userId else { return }
+        for field in ["requester_id", "helper_id"] {
+            listeners.append(jobs.whereField(field, isEqualTo: userId)
+                .whereField("status", in: ["reserved", "closed"])
+                .addSnapshotListener { [weak self] snapshot, error in
+                    self?.receive(snapshot, error) {
+                        if field == "requester_id" { self?.posted = $0 } else { self?.helped = $0 }
+                    }
+                })
+        }
+    }
+
+    func job(id: String) -> Job? { jobs.first { $0.id == id } }
+
+    private func receive(_ snapshot: QuerySnapshot?, _ error: Error?, store: ([Job]) -> Void) {
+        isLoading = false
+        if error != nil {
+            errorMessage = "De klussen konden niet worden geladen. Controleer je verbinding."
+            return
+        }
+        errorMessage = nil
+        store(snapshot?.documents.map { JobService.job(id: $0.documentID, data: $0.data()) } ?? [])
+        var all = open
+        for job in posted + helped where !all.contains(where: { $0.id == job.id }) { all.append(job) }
+        jobs = all
     }
 }

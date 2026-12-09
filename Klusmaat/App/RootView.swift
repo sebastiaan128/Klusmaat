@@ -22,7 +22,7 @@ struct RootView: View {
         .background(KeyboardDismissOnTap())
         .tint(.brandGreen)
         .sheet(isPresented: $state.isShowingPost) {
-            PostJobView {
+            PostJobView { _ in
                 state.show("Je klus is geplaatst", icon: "checkmark.circle.fill", destination: .posted)
             }
         }

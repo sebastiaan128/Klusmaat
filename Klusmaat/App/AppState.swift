@@ -6,6 +6,7 @@ import Observation
 enum MyJobsSection: String, CaseIterable, Identifiable {
     case posted = "Geplaatst"
     case helping = "Ik help"
+    case saved = "Bewaard"
     var id: Self { self }
 }
 
@@ -44,11 +45,13 @@ final class AppState {
     func startListeningToAuth() {
         guard authListener == nil else { return }
         isSignedIn = Auth.auth().currentUser != nil
-        authListener = Auth.auth().addStateDidChangeListener { _, _ in
+        authListener = Auth.auth().addStateDidChangeListener { _, user in
             self.updateSignedIn()
             self.listenToProfile()
+            JobStore.shared.start(userId: user?.uid)
         }
         listenToProfile()
+        JobStore.shared.start(userId: Auth.auth().currentUser?.uid)
     }
 
     private func listenToProfile() {

@@ -1,77 +1,98 @@
 import Foundation
 
+// Sorteren, gelijk aan SORT_OPTIONS op web.
 enum JobSortOrder: String, CaseIterable, Identifiable {
     case newest = "Nieuwste eerst"
+    case oldest = "Oudste eerst"
     case nearest = "Dichtstbij"
+    case titleAscending = "Titel A-Z"
+    case titleDescending = "Titel Z-A"
     case highestPay = "Hoogste vergoeding"
+    case lowestPay = "Laagste vergoeding"
 
     var id: Self { self }
 
+    // Afgeronde klussen altijd onderaan, net als sortJobs() op web.
     func sort(_ jobs: [Job]) -> [Job] {
-        switch self {
-        case .newest: jobs.sorted { $0.hoursAgo < $1.hoursAgo }
-        case .nearest: jobs.sorted { $0.distanceMeters < $1.distanceMeters }
-        case .highestPay: jobs.sorted { $0.pay > $1.pay }
+        let sorted = jobs.sorted { lhs, rhs in
+            switch self {
+            case .newest: (lhs.createdAt ?? .distantPast) > (rhs.createdAt ?? .distantPast)
+            case .oldest: (lhs.createdAt ?? .distantPast) < (rhs.createdAt ?? .distantPast)
+            case .nearest: (lhs.distanceKm ?? .infinity) < (rhs.distanceKm ?? .infinity)
+            case .titleAscending: lhs.title.compare(rhs.title, locale: JobFormat.locale) == .orderedAscending
+            case .titleDescending: lhs.title.compare(rhs.title, locale: JobFormat.locale) == .orderedDescending
+            case .highestPay: lhs.price > rhs.price
+            case .lowestPay: lhs.price < rhs.price
+            }
         }
+        return sorted.filter { $0.status != .closed } + sorted.filter { $0.status == .closed }
     }
 }
 
 struct JobFilters: Equatable {
-    var category: JobCategory?
-    var postalCode = ""
+    var type: JobType?
+    var subcategories: Set<String> = []
+    var setting: JobSetting?
+    // Postcode of plaats, net als op web. Wordt via PDOK omgezet naar een locatie.
+    var place = ""
     var radiusKm: Int? = 10
-    var minPay: Int?
-    var maxPay: Int?
+    var minPrice: Double?
+    var maxPrice: Double?
     var timing: JobTiming?
     var durations: Set<JobDuration> = []
     var toolsProvided = false
     var wasteRemoved = false
     var onlyNew = false
+    var statuses: Set<JobStatus> = []
 
-    static let radii: [Int?] = [1, 2, 5, 10, nil]
-    static let minPayOptions = [10, 25, 50]
+    static let radii: [Int?] = [1, 2, 5, 10, 25, 50, nil]
 
-    var title: String { category?.rawValue ?? "Alle soorten" }
+    static func radiusLabel(_ km: Int?) -> String {
+        guard let km else { return "Maakt niet uit" }
+        return km == 1 ? "1 km of minder" : "\(km) km"
+    }
+
+    var title: String { type?.label ?? "Alle soorten" }
 
     var locationLabel: String {
-        let place = postalCode.trimmingCharacters(in: .whitespaces).uppercased()
-        return "\(place.isEmpty ? "Jouw buurt" : place) · \(radiusKm.map { "\($0) km" } ?? "overal")"
+        let place = place.trimmingCharacters(in: .whitespaces)
+        let radius = radiusKm.map { "\($0) km" } ?? "overal"
+        return "\(place.isEmpty ? "Jouw buurt" : place) · \(radius)"
     }
 
     var refinementCount: Int {
-        [minPay != nil, maxPay != nil, timing != nil, toolsProvided, wasteRemoved, onlyNew]
-            .filter { $0 }.count + durations.count
+        [setting != nil, minPrice != nil, maxPrice != nil, timing != nil, toolsProvided, wasteRemoved, onlyNew]
+            .filter { $0 }.count + durations.count + subcategories.count + statuses.count
     }
 
     func withoutRefinements() -> JobFilters {
-        JobFilters(category: category, postalCode: postalCode, radiusKm: radiusKm)
+        JobFilters(type: type, place: place, radiusKm: radiusKm)
     }
 
-    func matches(_ job: Job) -> Bool {
-        (category == nil || job.category == category)
-            && (radiusKm.map { job.distanceMeters <= $0 * 1000 } ?? true)
-            && (minPay.map { job.pay >= $0 } ?? true)
-            && (maxPay.map { job.pay <= $0 } ?? true)
-            && (timing.map { job.timing == $0 } ?? true)
-            && (durations.isEmpty || durations.contains(job.duration))
-            && (!toolsProvided || job.toolsProvided)
+    // hasLocation: alleen op afstand filteren als er een locatie bekend is, net als op web.
+    func matches(_ job: Job, hasLocation: Bool, now: Date = .now) -> Bool {
+        (type == nil || job.type == type)
+            && (subcategories.isEmpty || job.subcategory.map(subcategories.contains) == true)
+            && (setting == nil || job.setting == setting)
+            && job.price >= (minPrice ?? 0)
+            && job.price <= (maxPrice ?? .infinity)
+            && (!hasLocation || radiusKm == nil || (job.distanceKm.map { $0 <= Double(radiusKm!) } ?? false))
+            && (timing.map { job.timing(now: now) == $0 } ?? true)
+            && (durations.isEmpty || job.duration.map(durations.contains) == true)
+            && (!toolsProvided || job.toolsProvided == true)
             && (!wasteRemoved || job.wasteRemoved)
-            && (!onlyNew || job.isNew)
+            && (!onlyNew || job.isNew(now: now))
+            && (statuses.isEmpty || statuses.contains(job.status))
     }
 }
 
-extension Array where Element == Job {
-    func matching(_ filters: JobFilters) -> [Job] {
-        filter(filters.matches)
-    }
+// Wie welke klus mag zien, gelijk aan canSeeJob() op web.
+func canSee(_ job: Job, userId: String?) -> Bool {
+    if job.status == .open { return true }
+    guard let userId else { return false }
+    return job.requesterId == userId || job.helperId == userId
 }
 
-func jobsLabel(_ count: Int, category: JobCategory?) -> String {
-    switch category {
-    case .garden: count == 1 ? "1 tuinklus" : "\(count) tuinklussen"
-    case .indoor: count == 1 ? "1 klus binnen" : "\(count) klussen binnen"
-    case .repair: count == 1 ? "1 reparatie" : "\(count) reparaties"
-    case .painting, .assembly, .pickup: count == 1 ? "1 klus" : "\(count) klussen"
-    case nil: count == 1 ? "1 klus" : "\(count) klussen"
-    }
+func jobsLabel(_ count: Int) -> String {
+    count == 1 ? "1 klus" : "\(count) klussen"
 }

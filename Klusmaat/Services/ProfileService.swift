@@ -67,12 +67,15 @@ final class ProfileService {
       .count.getAggregation(source: .server)
     stats.timesHelped = helped?.count.intValue ?? 0
 
-    let reviews = try? await db.collection("reviews").whereField("reviewee_id", isEqualTo: uid).getDocuments()
-    let ratings = reviews?.documents.compactMap { ($0.data()["rating"] as? NSNumber)?.doubleValue } ?? []
-    stats.reviewCount = ratings.count
-    if !ratings.isEmpty {
-      stats.rating = ratings.reduce(0, +) / Double(ratings.count)
-    }
+    // Dezelfde regel als web: een review telt pas na 3 dagen, of eerder als je er zelf een terug hebt
+    // geschreven. Het gemiddelde wordt afgerond op halve sterren.
+    let about = try? await db.collection("reviews").whereField("reviewee_id", isEqualTo: uid).getDocuments()
+    let byUser = try? await db.collection("reviews").whereField("reviewer_id", isEqualTo: uid).getDocuments()
+    let written = byUser?.documents.map { Review(id: $0.documentID, data: $0.data()) } ?? []
+    let visible = (about?.documents.map { Review(id: $0.documentID, data: $0.data()) } ?? [])
+      .filter { $0.isVisible(reviewsByReviewee: written) }
+    stats.reviewCount = visible.count
+    stats.rating = Review.average(visible)
     return stats
   }
 }
