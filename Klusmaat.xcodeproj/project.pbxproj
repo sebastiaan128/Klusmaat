@@ -19,12 +19,18 @@
 
 /* Begin PBXFileReference section */
 		327F9A1D308F509B0003E819 /* Klusmaat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Klusmaat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B2E00032F00000100A0B0C1 /* KlusmaatTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KlusmaatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		327F9A1F308F509B0003E819 /* Klusmaat */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Klusmaat;
+			sourceTree = "<group>";
+		};
+		7B2E00022F00000100A0B0C1 /* KlusmaatTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KlusmaatTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -43,6 +49,11 @@
 				70940ED6309FA2D1007B6DE6 /* FirebaseCore in Frameworks */,
 			);
 		};
+		7B2E00052F00000100A0B0C1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -50,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				327F9A1F308F509B0003E819 /* Klusmaat */,
+				7B2E00022F00000100A0B0C1 /* KlusmaatTests */,
 				70940EC4309FA2D1007B6DE6 /* Frameworks */,
 				327F9A1E308F509B0003E819 /* Products */,
 			);
@@ -59,6 +71,7 @@
 			isa = PBXGroup;
 			children = (
 				327F9A1D308F509B0003E819 /* Klusmaat.app */,
+				7B2E00032F00000100A0B0C1 /* KlusmaatTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -101,7 +114,46 @@
 			productReference = 327F9A1D308F509B0003E819 /* Klusmaat.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7B2E00012F00000100A0B0C1 /* KlusmaatTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B2E00092F00000100A0B0C1 /* Build configuration list for PBXNativeTarget "KlusmaatTests" */;
+			buildPhases = (
+				7B2E00042F00000100A0B0C1 /* Sources */,
+				7B2E00052F00000100A0B0C1 /* Frameworks */,
+				7B2E00062F00000100A0B0C1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7B2E00072F00000100A0B0C1 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7B2E00022F00000100A0B0C1 /* KlusmaatTests */,
+			);
+			name = KlusmaatTests;
+			productName = KlusmaatTests;
+			productReference = 7B2E00032F00000100A0B0C1 /* KlusmaatTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		7B2E00082F00000100A0B0C1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 327F9A15308F509B0003E819 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 327F9A1C308F509B0003E819;
+			remoteInfo = Klusmaat;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		7B2E00072F00000100A0B0C1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 327F9A1C308F509B0003E819 /* Klusmaat */;
+			targetProxy = 7B2E00082F00000100A0B0C1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		327F9A15308F509B0003E819 /* Project object */ = {
@@ -113,6 +165,10 @@
 				TargetAttributes = {
 					327F9A1C308F509B0003E819 = {
 						CreatedOnToolsVersion = 27.1;
+					};
+					7B2E00012F00000100A0B0C1 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 327F9A1C308F509B0003E819;
 					};
 				};
 			};
@@ -134,6 +190,7 @@
 			projectRoot = "";
 			targets = (
 				327F9A1C308F509B0003E819 /* Klusmaat */,
+				7B2E00012F00000100A0B0C1 /* KlusmaatTests */,
 			);
 		};
 /* End PBXProject section */
@@ -144,10 +201,20 @@
 			files = (
 			);
 		};
+		7B2E00062F00000100A0B0C1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		327F9A19308F509B0003E819 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		7B2E00042F00000100A0B0C1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -367,6 +434,48 @@
 			};
 			name = Release;
 		};
+		7B2E000A2F00000100A0B0C1 /* Debug configuration for PBXNativeTarget "KlusmaatTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = nl.hu.klusmaat.KlusmaatTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Klusmaat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Klusmaat";
+			};
+			name = Debug;
+		};
+		7B2E000B2F00000100A0B0C1 /* Release configuration for PBXNativeTarget "KlusmaatTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = nl.hu.klusmaat.KlusmaatTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Klusmaat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Klusmaat";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -383,6 +492,14 @@
 			buildConfigurations = (
 				327F9A29308F509C0003E819 /* Debug configuration for PBXNativeTarget "Klusmaat" */,
 				327F9A2A308F509C0003E819 /* Release configuration for PBXNativeTarget "Klusmaat" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		7B2E00092F00000100A0B0C1 /* Build configuration list for PBXNativeTarget "KlusmaatTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2E000A2F00000100A0B0C1 /* Debug configuration for PBXNativeTarget "KlusmaatTests" */,
+				7B2E000B2F00000100A0B0C1 /* Release configuration for PBXNativeTarget "KlusmaatTests" */,
 			);
 			defaultConfigurationName = Release;
 		};
