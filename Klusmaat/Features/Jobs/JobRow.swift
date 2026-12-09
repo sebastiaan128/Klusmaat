@@ -10,7 +10,6 @@ struct JobRow: View {
     private var activity: JobActivity { .shared }
     private var isOwn: Bool { activity.owns(job) }
     private var helpedByYou: Bool { job.helperId != nil && job.helperId == Auth.auth().currentUser?.uid }
-    private var poster: PublicProfile? { UserDirectory.shared.profile(job.requesterId) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -22,7 +21,7 @@ struct JobRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(job.title)
                     .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
                 if let price = JobFormat.listPrice(job, isOwn: isOwn) {
                     Text(price)
                         .font(.headline)
@@ -76,27 +75,13 @@ struct JobRow: View {
 
     @ViewBuilder
     private var details: some View {
-        Group {
-            Text([job.city, JobFormat.distance(job.distanceKm), job.dateLabel]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-            Text([job.typeLabel, job.subcategoryLabel, job.setting?.label, job.duration?.label]
-                .compactMap { $0 }.joined(separator: " · "))
-            if AppState.shared.isSignedIn, let poster, !poster.name.isEmpty {
-                Text("Klus van \(poster.name)")
-            }
-            if let createdAt = job.createdAt {
-                Text("Geplaatst op \(JobFormat.mediumDate(createdAt))")
-            }
-        }
-        .font(.footnote)
-        .foregroundStyle(Color.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-
-        if let tools = job.toolsLabel {
-            Label(tools, systemImage: job.toolsIcon)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(job.toolsProvided == true ? Color.brandGreen : Color.accentOrange)
-        }
+        // Kort gehouden: plaats en soort. De rest (plaatser, duur, gereedschap) staat in de klusdetails.
+        Text([JobFormat.distance(job.distanceKm).map { "\(job.city) · \($0)" } ?? job.city,
+              job.subcategoryLabel ?? job.type?.shortLabel]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+            .font(.footnote)
+            .foregroundStyle(Color.textSecondary)
+            .lineLimit(1)
     }
 }
 
