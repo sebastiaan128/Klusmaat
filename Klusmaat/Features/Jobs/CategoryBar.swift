@@ -1,6 +1,5 @@
 import SwiftUI
 
-// Soorten klussen op Zoeken, met het aantal klussen per soort (net als de keuzelijst op web).
 struct CategoryBar: View {
     @Binding var selected: JobType?
     var count: (JobType?) -> Int = { _ in 0 }

@@ -3,7 +3,6 @@ import FirebaseStorage
 import Foundation
 import Observation
 
-// Alles wat een nieuwe klus nodig heeft. Wordt opgeslagen met dezelfde velden als web.
 struct JobDraft {
     var title = ""
     var type: JobType?
@@ -23,7 +22,6 @@ struct JobDraft {
 enum JobService {
     static let maxPhotos = 5
 
-    // Leest een klus uit Firestore, net als normalizeJob() op web.
     static func job(id: String, data: [String: Any]) -> Job {
         func date(_ key: String) -> Date? { (data[key] as? Timestamp)?.dateValue() }
         let images: [String] = switch data["image_url"] {
@@ -59,8 +57,6 @@ enum JobService {
         )
     }
 
-    // Oude klussen verwijzen naar een plaatje op de website ("…/assets/hamer-CDgn1wSC.png") dat niet
-    // meer bestaat. Net als op web tonen we dan het meegeleverde plaatje ("hamer").
     static func bannerName(for url: URL) -> String? {
         let name = url.lastPathComponent.split(separator: "-").first.map(String.init) ?? ""
         let banners = ["betaald", "blad", "fiets", "hamer", "kraan", "kwast", "spanning"]
@@ -115,7 +111,6 @@ enum JobService {
         }
     }
 
-    // Statuswijzigingen door de klusplaatser, gelijk aan src/firebase/jobActions.js op web.
     static func finish(_ job: Job) async throws {
         try await Firestore.firestore().collection("jobs").document(job.id).updateData([
             "status": "closed", "closed_at": FieldValue.serverTimestamp(),
@@ -146,7 +141,6 @@ enum JobService {
         job.requesterId == userId && job.status == .open
     }
 
-    // Na een dag "Bezig" vragen we of de klus klaar is, net als shouldAskIfFinished() op web.
     static func shouldAskIfFinished(_ job: Job, now: Date = .now) -> Bool {
         guard job.status == .reserved, let startedAt = job.startedAt else { return false }
         return now.timeIntervalSince(startedAt) > 24 * 60 * 60
@@ -158,8 +152,6 @@ enum JobService {
     }
 }
 
-// Houdt de klussen uit Firestore bij, net als listenToJobs() op web: alle open klussen,
-// plus jouw eigen klussen die Bezig of Afgerond zijn.
 @MainActor
 @Observable
 final class JobStore {

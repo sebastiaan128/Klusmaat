@@ -181,7 +181,6 @@ struct HomeView: View {
         .padding(.top, 16)
     }
 
-    // Net als op web: je locatie wordt een postcode, en die postcode wordt de zoeklocatie.
     private func useCurrentLocation() {
         isLocating = true
         Task {

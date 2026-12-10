@@ -1,6 +1,5 @@
 import Foundation
 
-// Sorteren, gelijk aan SORT_OPTIONS op web.
 enum JobSortOrder: String, CaseIterable, Identifiable {
     case newest = "Nieuwste eerst"
     case oldest = "Oudste eerst"
@@ -12,7 +11,6 @@ enum JobSortOrder: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    // Afgeronde klussen altijd onderaan, net als sortJobs() op web.
     func sort(_ jobs: [Job]) -> [Job] {
         let sorted = jobs.sorted { lhs, rhs in
             switch self {
@@ -33,7 +31,6 @@ struct JobFilters: Equatable {
     var type: JobType?
     var subcategories: Set<String> = []
     var setting: JobSetting?
-    // Postcode of plaats, net als op web. Wordt via PDOK omgezet naar een locatie.
     var place = ""
     var radiusKm: Int? = 10
     var minPrice: Double?
@@ -69,7 +66,6 @@ struct JobFilters: Equatable {
         JobFilters(type: type, place: place, radiusKm: radiusKm)
     }
 
-    // hasLocation: alleen op afstand filteren als er een locatie bekend is, net als op web.
     func matches(_ job: Job, hasLocation: Bool, now: Date = .now) -> Bool {
         (type == nil || job.type == type)
             && (subcategories.isEmpty || job.subcategory.map(subcategories.contains) == true)
@@ -86,7 +82,6 @@ struct JobFilters: Equatable {
     }
 }
 
-// Wie welke klus mag zien, gelijk aan canSeeJob() op web.
 func canSee(_ job: Job, userId: String?) -> Bool {
     if job.status == .open { return true }
     guard let userId else { return false }

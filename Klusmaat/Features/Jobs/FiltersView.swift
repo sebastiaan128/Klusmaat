@@ -1,6 +1,5 @@
 import SwiftUI
 
-// Alle filters van iOS en web samen (web: src/components/jobs/Sidebar.jsx).
 struct FiltersView: View {
     @Binding var filters: JobFilters
     let search: JobSearch
@@ -191,7 +190,6 @@ struct FiltersView: View {
         }
     }
 
-    // Plaatsnamen voorstellen terwijl je typt, maar niet bij een postcode (net als op web).
     private func suggestPlaces() async {
         let text = draft.place.trimmingCharacters(in: .whitespaces)
         guard text.count >= 2, !PlaceService.isPostcode(text), text != filters.place else {

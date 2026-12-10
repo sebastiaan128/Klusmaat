@@ -6,9 +6,6 @@ import FirebaseFirestore
 import Foundation
 import UIKit
 
-// Inloggen met Google zonder extra package: de OAuth-flow van Google (met PKCE) in een
-// ASWebAuthenticationSession, daarna logt Firebase in met het id-token van Google.
-// Net als op web krijgt een nieuwe gebruiker meteen een profiel in users/{uid}.
 @MainActor
 final class GoogleSignInService: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let shared = GoogleSignInService()
@@ -57,7 +54,6 @@ final class GoogleSignInService: NSObject, ASWebAuthenticationPresentationContex
         }
     }
 
-    // Een Google-account heeft nog geen profiel: maak het aan met de naam van het Google-account.
     private func createProfileIfNeeded(for user: FirebaseAuth.User) async throws {
         let document = Firestore.firestore().collection("users").document(user.uid)
         guard try await !document.getDocument().exists else { return }

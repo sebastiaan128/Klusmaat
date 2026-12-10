@@ -2,8 +2,6 @@ import FirebaseAuth
 import Foundation
 import Observation
 
-// Wat je zelf met klussen doet: bewaren en hulp aanbieden. Dit staat (net als op web) alleen
-// op dit toestel, want Firestore heeft nog geen collectie voor reacties (conversations staat dicht).
 @MainActor
 @Observable
 final class JobActivity {
@@ -11,7 +9,6 @@ final class JobActivity {
 
     private let defaults: UserDefaults
     private(set) var savedIDs: Set<String>
-    // Klus-id -> het bericht dat je bij je hulpaanbod hebt geschreven.
     private(set) var offers: [String: String]
 
     init(defaults: UserDefaults = .standard) {
@@ -32,7 +29,6 @@ final class JobActivity {
         return JobSortOrder.newest.sort(jobs.filter { $0.requesterId == userId })
     }
 
-    // Klussen waar je hulp hebt aangeboden of waar je als helper bent gekozen.
     func helpingJobs(in jobs: [Job]) -> [Job] {
         JobSortOrder.newest.sort(jobs.filter { offers[$0.id] != nil || ($0.helperId != nil && $0.helperId == userId) })
     }

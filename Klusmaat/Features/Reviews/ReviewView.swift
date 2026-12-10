@@ -2,7 +2,6 @@ import FirebaseAuth
 import FirebaseFirestore
 import SwiftUI
 
-// Reviews schrijven, gelijk aan src/firebase/reviews.js op web.
 enum ReviewService {
     static let maxWords = 100
     static let reviewDays = 3.0
@@ -18,7 +17,6 @@ enum ReviewService {
         return now > closedAt.addingTimeInterval(reviewDays * 24 * 60 * 60)
     }
 
-    // Alleen bij een afgeronde klus met een helper, binnen 3 dagen na afronden.
     static func canReview(_ job: Job, userId: String, now: Date = .now) -> Bool {
         role(in: job, userId: userId) != nil && job.status == .closed && job.helperId != nil
             && job.closedAt != nil && !isPeriodOver(job.closedAt, now: now)
@@ -117,7 +115,6 @@ struct ReviewView: View {
         }
     }
 
-    // Dezelfde meldingen als op de reviewpagina van web.
     private var blockedMessage: String? {
         if role == nil { return "Je kunt voor deze klus geen review schrijven." }
         if job.status != .closed { return "Deze klus is nog niet afgerond." }
@@ -146,7 +143,6 @@ struct ReviewView: View {
     }
 }
 
-// Sterren kiezen in halve stappen: tik nog een keer op dezelfde ster voor een halve.
 private struct StarPicker: View {
     @Binding var score: Double
 

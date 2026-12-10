@@ -4,7 +4,6 @@ struct AuthInput<Content: View>: View {
     let icon: String
     var isFocused = false
     var hasTrailingControl = false
-    // Eigen randkleur, bv. rood/groen bij een wachtwoord. Zonder kleur volgt de rand de focus.
     var borderColor: Color?
     @ViewBuilder var content: Content
 
@@ -30,7 +29,6 @@ struct AuthInput<Content: View>: View {
     }
 }
 
-// "Inloggen met Google", op iOS en web op het inlog- en registratiescherm.
 struct GoogleSignInButton: View {
     @State private var isBusy = false
     @State private var errorMessage: String?

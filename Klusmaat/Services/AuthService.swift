@@ -25,7 +25,6 @@ final class AuthService {
             completion(nil)
             return
           }
-          // Profiel opslaan mislukt: verwijder het account weer, zodat je opnieuw kunt registreren.
           user.delete { _ in completion(error) }
         }
       }

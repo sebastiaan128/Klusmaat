@@ -127,7 +127,6 @@ struct ProfileView: View {
         return "\(rating) · \(stats.reviewCount) \(stats.reviewCount == 1 ? "review" : "reviews")"
     }
 
-    // Dezelfde onderdelen als de tabbladen op het profiel op web.
     private var links: some View {
         VStack(spacing: 0) {
             link("Mijn klussen", icon: "list.bullet.clipboard") { AppState.shared.openMyJobs(.posted) }

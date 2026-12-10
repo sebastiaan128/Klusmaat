@@ -1,7 +1,6 @@
 import FirebaseAuth
 import SwiftUI
 
-// Klusdetails. Toont dezelfde informatie als de detailpagina op web (src/pages/JobDetailPage.jsx).
 struct JobDetailView: View {
     let jobId: String
     var fallback: Job?
@@ -18,7 +17,6 @@ struct JobDetailView: View {
 
     private var userId: String? { AppState.shared.isSignedIn ? Auth.auth().currentUser?.uid : nil }
 
-    // De klus zoals hij nu in Firestore staat, met afstand tot de gezochte plaats.
     private var job: Job? {
         guard var job = store.job(id: jobId) ?? fallback else { return nil }
         job.distanceKm = searchLocation?.distanceKm(toLatitude: job.latitude, longitude: job.longitude)
@@ -429,7 +427,6 @@ struct JobDetailView: View {
         }
     }
 
-    // Wat de klusplaatser met een klus kan doen, gelijk aan de knoppen op web (JobActionsPage).
     enum OwnerAction: Hashable {
         case finish, cancel, remove
 
@@ -467,7 +464,6 @@ struct JobDetailView: View {
     }
 }
 
-// Wie de klus plaatste. Uitgelogd zie je alleen dat je moet inloggen, net als op web.
 private struct PosterSection: View {
     let job: Job
 
@@ -541,7 +537,6 @@ private struct PosterSection: View {
     }
 }
 
-// Hulp aanbieden met een bericht aan de klusplaatser, net als "Reageer op deze klus" op web.
 private struct OfferHelpView: View {
     let job: Job
     let posterFirstName: String?
@@ -625,7 +620,6 @@ private struct PhotoGallery: View {
     }
 }
 
-// Zet labels naast elkaar en gaat door op een nieuwe regel als het niet past.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 

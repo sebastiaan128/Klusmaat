@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-// Zoeken op Zoeken: vrije tekst, filters, sortering en afstand tot de gekozen plaats of postcode.
 @MainActor
 @Observable
 final class JobSearch {
@@ -36,7 +35,6 @@ final class JobSearch {
         update()
     }
 
-    // Alle klussen met afstand, voor het tellen in de filters.
     var visibleJobs: [Job] {
         jobs.filter { canSee($0, userId: userId) }.map(withDistance)
     }
@@ -52,7 +50,6 @@ final class JobSearch {
         return count(for: filters)
     }
 
-    // Zoeken in titel, samenvatting, omschrijving, soort, subsoort en plaats.
     static func matches(_ job: Job, text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return true }
@@ -101,6 +98,5 @@ final class JobSearch {
         }
     }
 
-    // Voor tests: wacht tot de plaats is opgezocht.
     func waitForPlace() async { await placeTask?.value }
 }

@@ -1,8 +1,6 @@
 import FirebaseFirestore
 import Foundation
 
-// Het profiel in users/{uid}. De veldnamen zijn dezelfde als in de web-app
-// (snake_case), zodat iOS en web hetzelfde document lezen en schrijven.
 struct ProfileDetails: Equatable {
     var username = ""
     var firstName = ""
@@ -23,8 +21,6 @@ struct ProfileDetails: Equatable {
         self.about = about
     }
 
-    // Leest een document uit Firestore. Ontbreekt een veld (bijvoorbeeld bij een
-    // account dat via de web-app is gemaakt), dan blijft het leeg.
     init(data: [String: Any]) {
         username = data["username"] as? String ?? ""
         firstName = data["first_name"] as? String ?? ""
@@ -36,7 +32,6 @@ struct ProfileDetails: Equatable {
         memberSince = (data["created_at"] as? Timestamp)?.dateValue() ?? .now
     }
 
-    // De velden die je zelf op de bewerkpagina kunt aanpassen.
     var editableFields: [String: Any] {
         var fields: [String: Any] = [
             "first_name": firstName,
@@ -49,7 +44,6 @@ struct ProfileDetails: Equatable {
         return fields
     }
 
-    // Alles wat bij het registreren wordt opgeslagen.
     var newAccountFields: [String: Any] {
         var fields = editableFields
         fields["username"] = username
@@ -75,8 +69,6 @@ struct ProfileDetails: Equatable {
     )
 }
 
-// Cijfers op de profielpagina. Die staan niet in het profiel zelf (dan kun je ze
-// aanpassen), maar worden berekend uit jobs en reviews.
 struct ProfileStats {
     var jobsPosted = 0
     var timesHelped = 0

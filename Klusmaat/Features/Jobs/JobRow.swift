@@ -1,7 +1,6 @@
 import FirebaseAuth
 import SwiftUI
 
-// Een klus in een lijst. Toont dezelfde informatie als de kaart op web (src/components/jobs/Card.jsx).
 struct JobRow: View {
     let job: Job
     var status: String? = nil
@@ -75,7 +74,6 @@ struct JobRow: View {
 
     @ViewBuilder
     private var details: some View {
-        // Kort gehouden: plaats en soort. De rest (plaatser, duur, gereedschap) staat in de klusdetails.
         Text([JobFormat.distance(job.distanceKm).map { "\(job.city) · \($0)" } ?? job.city,
               job.subcategoryLabel ?? job.type?.shortLabel]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))

@@ -1,19 +1,12 @@
 rules_version = '2';
 
-// Eén set regels voor iOS en web. Dit bestand staat in beide repo's
-// (Klusmaat/firestore.rules en klusmaat-web/firestore.rules.reference) en moet
-// in beide hetzelfde blijven.
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Profielen. Je mag alleen je eigen profiel aanmaken en aanpassen, en alleen
-    // de profielvelden. Ratings en tellers worden berekend uit jobs en reviews.
     match /users/{userId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;
       }
 
-      // Een gebruikersnaam in je profiel moet ook echt van jou zijn in usernames.
       function ownsUsername() {
         return !request.resource.data.keys().hasAny(["username"])
           || getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == userId;
@@ -30,9 +23,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Gebruikersnamen: iedereen mag checken of een naam vrij is (dat gebeurt
-    // voor het registreren). Een naam claim je samen met je profiel, in één batch;
-    // omdat username in je profiel daarna niet meer mag veranderen, kun je maar één naam claimen.
     match /usernames/{username} {
       allow read: if true;
       allow create: if request.auth != null
@@ -58,7 +48,6 @@ service cloud.firestore {
           || (data.image_url is list && data.image_url.size() <= 5);
       }
 
-      // Optionele velden die iOS en web allebei tonen. Oude klussen hebben ze niet.
       function hasValidExtras(data) {
         return (data.get("summary", null) == null
             || (data.summary is string && data.summary.size() <= 80))
@@ -81,7 +70,6 @@ service cloud.firestore {
           && hasValidExtras(data);
       }
 
-      // Klus aanpassen: alleen inhoud, status blijft gelijk.
       function isEdit() {
         return resource.data.status == "open"
           && changedKeys().hasOnly(["description", "title", "image_url", "price", "summary",
@@ -89,7 +77,6 @@ service cloud.firestore {
           && hasValidContent(request.resource.data);
       }
 
-      // Helper kiezen: open -> reserved.
       function isStart() {
         return resource.data.status == "open"
           && request.resource.data.status == "reserved"
@@ -99,7 +86,6 @@ service cloud.firestore {
           && changedKeys().hasOnly(["status", "helper_id", "started_at"]);
       }
 
-      // Afronden: reserved -> closed, helper blijft staan.
       function isFinish() {
         return resource.data.status == "reserved"
           && request.resource.data.status == "closed"
@@ -107,7 +93,6 @@ service cloud.firestore {
           && changedKeys().hasOnly(["status", "closed_at"]);
       }
 
-      // Annuleren: open/reserved -> closed, zonder helper.
       function isCancel() {
         return resource.data.status in ["open", "reserved"]
           && request.resource.data.status == "closed"
@@ -116,7 +101,6 @@ service cloud.firestore {
           && changedKeys().hasOnly(["status", "helper_id", "closed_reason"]);
       }
 
-      // Verwijderen: open -> closed.
       function isRemove() {
         return resource.data.status == "open"
           && request.resource.data.status == "closed"
@@ -172,8 +156,6 @@ service cloud.firestore {
         return score is number && score >= 0.5 && score <= 5;
       }
 
-      // Alleen de plaatser of de helper van een afgeronde klus,
-      // binnen 3 dagen na afronden, over de ander. 1 review per rol.
       function canReviewJob(review) {
         let job = get(/databases/$(database)/documents/jobs/$(review.job_id)).data;
         let helperId = job.get("helper_id", null);

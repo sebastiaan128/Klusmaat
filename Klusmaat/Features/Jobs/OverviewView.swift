@@ -1,7 +1,6 @@
 import FirebaseAuth
 import SwiftUI
 
-// Mijn klussen: wat je hebt geplaatst, waar je helpt en wat je hebt bewaard.
 struct OverviewView: View {
     private let activity = JobActivity.shared
     private let store = JobStore.shared

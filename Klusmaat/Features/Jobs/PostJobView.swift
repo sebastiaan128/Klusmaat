@@ -2,7 +2,6 @@ import FirebaseAuth
 import PhotosUI
 import SwiftUI
 
-// Klus plaatsen, met dezelfde velden als op web (src/pages/CreateJobPage.jsx).
 struct PostJobView: View {
     var onPosted: (String) -> Void = { _ in }
 
@@ -24,7 +23,6 @@ struct PostJobView: View {
 
     private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    // Leeg = vrijwillig (€ 0), net als op web.
     private var price: Double? {
         let text = trimmed(priceText).replacingOccurrences(of: "€", with: "").replacingOccurrences(of: ",", with: ".")
             .trimmingCharacters(in: .whitespaces)
@@ -53,7 +51,6 @@ struct PostJobView: View {
             || !draft.photos.isEmpty || draft.setting != nil
     }
 
-    // Het voorbeeld laat zien hoe je klus in de lijst komt te staan.
     private var preview: Job {
         Job(id: "preview", title: trimmed(draft.title).isEmpty ? "Titel van je klus" : draft.title,
             description: trimmed(draft.description).isEmpty ? "Hier komt het begin van je omschrijving" : draft.description,
@@ -273,7 +270,6 @@ struct PostJobView: View {
         }
     }
 
-    // Foto's verkleinen tot JPG onder de 5 MB (de grens in storage.rules).
     private func loadPhotos() async {
         photoError = nil
         var photos: [Data] = []

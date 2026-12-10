@@ -1,12 +1,10 @@
 import Foundation
 
-// Een woonplaats met het midden van die plaats. Net als op web slaan we nooit het exacte adres op.
 struct Place: Equatable, Hashable {
     let name: String
     let latitude: Double
     let longitude: Double
 
-    // Hemelsbrede afstand in km, net als distanceInKm() op web.
     func distanceKm(toLatitude latitude: Double?, longitude: Double?) -> Double? {
         guard let latitude, let longitude else { return nil }
         let radians = { (degrees: Double) in degrees * .pi / 180 }
@@ -18,7 +16,6 @@ struct Place: Equatable, Hashable {
     }
 }
 
-// Zoekt plaatsen op via de PDOK Locatieserver, gelijk aan src/utils/lookUpPlace.js op web.
 enum PlaceService {
     private static let baseURL = "https://api.pdok.nl/bzk/locatieserver/search/v3_1"
 
@@ -26,7 +23,6 @@ enum PlaceService {
         text.trimmingCharacters(in: .whitespaces).wholeMatch(of: /[1-9]\d{3}(\s?[a-zA-Z]{2})?/) != nil
     }
 
-    // "Utrecht", "3511AB", "Oudegracht 1" of "Oudegracht 1, 3511 AB Utrecht" -> het midden van de woonplaats.
     static func lookUp(_ input: String) async throws -> Place? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacing(/[\s,]*\b(?i:nederland|nl)$/, with: "")
@@ -43,7 +39,6 @@ enum PlaceService {
         return Place(name: name, latitude: numbers[1], longitude: numbers[0])
     }
 
-    // Plaatsnamen voor de suggestielijst, net als suggestPlaceNames() op web.
     static func suggestions(for text: String) async -> [String] {
         let text = text.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, var components = URLComponents(string: "\(baseURL)/suggest") else { return [] }

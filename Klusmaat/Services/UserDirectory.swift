@@ -24,14 +24,11 @@ struct Review: Identifiable, Hashable {
         createdAt = (data["created_at"] as? Timestamp)?.dateValue()
     }
 
-    // Een review is pas zichtbaar na 3 dagen, of eerder als de ander er ook een heeft geschreven.
-    // Zo kan niemand een review terugschrijven als reactie. Gelijk aan isReviewVisible() op web.
     func isVisible(reviewsByReviewee: [Review], now: Date = .now) -> Bool {
         let isOldEnough = createdAt.map { now.timeIntervalSince($0) > 3 * 24 * 60 * 60 } ?? false
         return isOldEnough || reviewsByReviewee.contains { $0.jobId == jobId }
     }
 
-    // Gemiddelde, afgerond op halve sterren, net als getAverageRating() op web.
     static func average(_ reviews: [Review]) -> Double {
         guard !reviews.isEmpty else { return 0 }
         let total = reviews.reduce(0) { $0 + $1.rating }
@@ -39,7 +36,6 @@ struct Review: Identifiable, Hashable {
     }
 }
 
-// Wat iedereen (ingelogd) van een andere gebruiker mag zien.
 struct PublicProfile: Identifiable, Hashable {
     let id: String
     var firstName = ""
@@ -67,8 +63,6 @@ struct PublicProfile: Identifiable, Hashable {
     }
 }
 
-// Haalt profielen van andere gebruikers op en onthoudt ze. Alleen voor wie is ingelogd,
-// want users en reviews zijn alleen leesbaar met een account.
 @MainActor
 @Observable
 final class UserDirectory {

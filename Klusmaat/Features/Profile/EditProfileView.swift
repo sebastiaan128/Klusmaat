@@ -183,7 +183,6 @@ struct EditProfileView: View {
 }
 
 private extension UIImage {
-    // Maakt de foto maximaal 800 pixels breed of hoog, zodat hij ruim onder de 2 MB blijft.
     func smallJPEG() -> Data? {
         let scale = min(1, 800 / max(size.width, size.height))
         let newSize = CGSize(width: size.width * scale, height: size.height * scale)

@@ -3,8 +3,7 @@ import Foundation
 import Testing
 @testable import Klusmaat
 
-// Voorbeeldklussen met het schema van Firestore (verzonnen data).
-private let now = Date(timeIntervalSince1970: 1_765_184_400) // ma 8 dec 2025 09:00 in Nederland
+private let now = Date(timeIntervalSince1970: 1_765_184_400)
 private let utrecht = Place(name: "Utrecht", latitude: 52.0907, longitude: 5.1214)
 
 private func job(_ id: String, _ title: String, type: JobType = .garden, sub: String? = nil, price: Double = 0,

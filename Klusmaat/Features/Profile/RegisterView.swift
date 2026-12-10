@@ -25,7 +25,6 @@ struct RegisterView: View {
     @State private var errorMessage: String?
     @FocusState private var focusedField: Field?
 
-    // Registreren gaat in twee korte stappen: eerst wie je bent, dan je inloggegevens.
     @State private var step = 1
     @State private var isCheckingUsername = false
 
@@ -148,7 +147,6 @@ struct RegisterView: View {
         }
     }
 
-    // Rood zolang het wachtwoord te kort is, groen vanaf 6 tekens. Leeg veld: gewone rand.
     private var passwordBorderColor: Color? {
         if password.isEmpty { return nil }
         return password.count >= 6 ? .green : .red
@@ -238,7 +236,6 @@ struct RegisterView: View {
         }
     }
 
-    // Checkt meteen of de gebruikersnaam vrij is, zodat je dat niet pas na stap 2 hoort.
     private func goToStepTwo() {
         guard canContinue else { return }
         errorMessage = nil
@@ -272,7 +269,6 @@ struct RegisterView: View {
             .accessibilityLabel("Ik ga akkoord met de Algemene Voorwaarden")
             .accessibilityValue(hasAcceptedTerms ? "Geselecteerd" : "Niet geselecteerd")
 
-            // Er is nog geen voorwaardenpagina; de tekst zet het vinkje aan of uit.
             Button { hasAcceptedTerms.toggle() } label: {
                 Text("Ik ga akkoord met de \(Text("Algemene Voorwaarden").fontWeight(.medium).foregroundStyle(Color.brandGreen))")
                     .font(.footnote)

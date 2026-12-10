@@ -31,12 +31,10 @@ final class AppState {
     var isShowingPost = false
     var isTabBarHidden = false
     var isSignedIn = false
-    // Tijdens het registreren blijft het registratiescherm staan tot ook het profiel is opgeslagen.
     var isRegistering = false {
         didSet { if !isRegistering { updateSignedIn() } }
     }
 
-    // Profiel van wie is ingelogd, bv. voor de profielfoto rechtsboven.
     var profile = ProfileDetails()
 
     private var authListener: AuthStateDidChangeListenerHandle?

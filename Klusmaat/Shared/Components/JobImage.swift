@@ -1,7 +1,5 @@
 import SwiftUI
 
-// Foto van een klus: een echte foto, het meegeleverde plaatje bij oude klussen (net als op web),
-// of "Geen foto" met het icoon van de soort.
 struct JobPhoto: View {
     let url: URL?
     let icon: String

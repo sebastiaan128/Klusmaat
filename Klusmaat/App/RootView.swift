@@ -4,8 +4,6 @@ struct RootView: View {
     @Bindable private var state = AppState.shared
 
     var body: some View {
-        // Iedereen kan de app gebruiken; inloggen gebeurt via het tabblad Profiel.
-        // Native tabbalk van iOS; Plaatsen staat als tabblad in het midden maar opent het formulier.
         TabView(selection: tabSelection) {
             tab(.search)
             tab(.overview)
@@ -36,7 +34,6 @@ struct RootView: View {
         }
     }
 
-    // De tabbalk maakt iconen standaard filled en groot; hier outline en kleiner, alleen het actieve tabblad filled.
     private func tabLabel(_ title: String, icon name: String, isSelected: Bool) -> some View {
         Label {
             Text(title)
@@ -69,7 +66,6 @@ struct RootView: View {
         }
     }
 
-    // Plaatsen kiezen wisselt niet van tabblad: het huidige tabblad blijft geselecteerd.
     private var tabSelection: Binding<TabItem> {
         Binding {
             .app(state.selectedTab)
@@ -81,7 +77,6 @@ struct RootView: View {
         }
     }
 
-    // Ingelogd opent het formulier, anders het inlogscherm.
     private func post() {
         if state.isSignedIn {
             state.isShowingPost = true
@@ -92,7 +87,6 @@ struct RootView: View {
     }
 }
 
-// Waarde per tabblad in de tabbalk; Plaatsen is een actie en geen scherm.
 private enum TabItem: Hashable {
     case app(AppTab)
     case post

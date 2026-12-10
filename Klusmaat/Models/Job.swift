@@ -1,7 +1,5 @@
 import Foundation
 
-// Soorten klussen, gelijk aan JOB_TYPES in klusmaat-web (src/firebase/jobs.js).
-// De rawValue staat zo in Firestore (jobs.category).
 enum JobType: String, CaseIterable, Identifiable, Codable {
     case garden, home, moving, cleaning, tech, care, other
 
@@ -19,7 +17,6 @@ enum JobType: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    // Kort label voor de categoriebalk op Zoeken.
     var shortLabel: String {
         switch self {
         case .garden: "Tuin"
@@ -101,7 +98,6 @@ struct JobSubcategory: Hashable, Identifiable {
     }
 }
 
-// Binnen of buiten, gelijk aan SETTINGS op web (jobs.setting).
 enum JobSetting: String, CaseIterable, Identifiable, Codable {
     case inside, outside, both
 
@@ -118,7 +114,6 @@ enum JobSetting: String, CaseIterable, Identifiable, Codable {
     var icon: String { self == .outside ? "tree" : "house" }
 }
 
-// Status van een klus, gelijk aan JOB_STATUSES op web (jobs.status).
 enum JobStatus: String, CaseIterable, Identifiable, Codable {
     case open, reserved, closed
 
@@ -140,7 +135,6 @@ enum JobStatus: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    // Oude statussen uit Firestore horen bij Afgerond, net als normalizeStatus() op web.
     init(firestore value: String?) {
         switch value {
         case "reserved": self = .reserved
@@ -150,7 +144,6 @@ enum JobStatus: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-// Duur, opgeslagen als jobs.duration.
 enum JobDuration: String, CaseIterable, Identifiable, Codable {
     case short, halfDay, fullDay
 
@@ -165,7 +158,6 @@ enum JobDuration: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-// Wanneer, afgeleid uit jobs.preferred_date.
 enum JobTiming: String, CaseIterable, Identifiable {
     case thisWeek = "Deze week"
     case weekend = "In het weekend"
@@ -200,7 +192,6 @@ struct Job: Identifiable, Hashable {
     var toolsProvided: Bool?
     var wasteRemoved = false
 
-    // Afstand tot de gekozen locatie, alleen bekend als er een locatie is.
     var distanceKm: Double?
 
     var typeLabel: String { type?.label ?? "Klussen" }
@@ -213,7 +204,6 @@ struct Job: Identifiable, Hashable {
         return (firstSentence ?? description).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    // Nieuw = vandaag geplaatst (Nederlandse tijd), net als markNewJobs() op web.
     func isNew(now: Date = .now) -> Bool {
         guard let createdAt else { return false }
         return JobFormat.calendar.isDate(createdAt, inSameDayAs: now)

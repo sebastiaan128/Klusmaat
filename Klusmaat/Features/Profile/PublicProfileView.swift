@@ -1,6 +1,5 @@
 import SwiftUI
 
-// Profiel van een andere gebruiker, met sterren, reviews en open klussen.
 struct PublicProfileView: View {
     let userId: String
     private let directory = UserDirectory.shared
