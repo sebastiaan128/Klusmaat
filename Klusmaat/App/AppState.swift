@@ -6,6 +6,7 @@ import Observation
 enum MyJobsSection: String, CaseIterable, Identifiable {
     case posted = "Geplaatst"
     case helping = "Ik help"
+    case saved = "Bewaard"
     var id: Self { self }
 }
 
@@ -30,12 +31,10 @@ final class AppState {
     var isShowingPost = false
     var isTabBarHidden = false
     var isSignedIn = false
-    // Tijdens het registreren blijft het registratiescherm staan tot ook het profiel is opgeslagen.
     var isRegistering = false {
         didSet { if !isRegistering { updateSignedIn() } }
     }
 
-    // Profiel van wie is ingelogd, bv. voor de profielfoto rechtsboven.
     var profile = ProfileDetails()
 
     private var authListener: AuthStateDidChangeListenerHandle?
@@ -44,11 +43,13 @@ final class AppState {
     func startListeningToAuth() {
         guard authListener == nil else { return }
         isSignedIn = Auth.auth().currentUser != nil
-        authListener = Auth.auth().addStateDidChangeListener { _, _ in
+        authListener = Auth.auth().addStateDidChangeListener { _, user in
             self.updateSignedIn()
             self.listenToProfile()
+            JobStore.shared.start(userId: user?.uid)
         }
         listenToProfile()
+        JobStore.shared.start(userId: Auth.auth().currentUser?.uid)
     }
 
     private func listenToProfile() {

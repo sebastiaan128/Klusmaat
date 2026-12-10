@@ -1,79 +1,115 @@
+import FirebaseAuth
+import PhotosUI
 import SwiftUI
 
 struct PostJobView: View {
-    var onPosted: () -> Void = {}
+    var onPosted: (String) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
-    @State private var title = ""
-    @State private var category: JobCategory?
-    @State private var summary = ""
-    @State private var description = ""
-    @State private var pay: Int?
+    @State private var draft = JobDraft(duration: .short)
+    @State private var priceText = ""
     @State private var hasFixedDate = true
     @State private var date = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now
-    @State private var duration = JobDuration.short
-    @State private var toolsProvided = false
-    @State private var wasteRemoved = false
+    @State private var placeText = ""
+    @State private var placeNotFound = false
+    @State private var pickedPhotos: [PhotosPickerItem] = []
+    @State private var photoError: String?
     @State private var isSubmitted = false
+    @State private var isSaving = false
+    @State private var saveError: String?
     @State private var isShowingDiscard = false
 
     static let summaryLimit = 80
 
-    private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedDescription: String { description.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedSummary: String { summary.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var titleError: String? { trimmedTitle.isEmpty ? "Vul een titel in." : nil }
-    private var categoryError: String? { category == nil ? "Kies een soort klus." : nil }
-    private var summaryError: String? { trimmedSummary.isEmpty ? "Vat je klus samen in één zin." : nil }
-    private var descriptionError: String? { trimmedDescription.isEmpty ? "Beschrijf je klus." : nil }
-    private var payError: String? { (pay ?? 0) > 0 ? nil : "Vul een vergoeding in." }
+    private var price: Double? {
+        let text = trimmed(priceText).replacingOccurrences(of: "€", with: "").replacingOccurrences(of: ",", with: ".")
+            .trimmingCharacters(in: .whitespaces)
+        if text.isEmpty { return 0 }
+        guard let value = Double(text), value >= 0, value <= 99_999.99 else { return nil }
+        return value
+    }
+
+    private var titleError: String? { trimmed(draft.title).isEmpty ? "Vul een titel in." : nil }
+    private var typeError: String? { draft.type == nil ? "Kies een categorie." : nil }
+    private var summaryError: String? { trimmed(draft.summary).isEmpty ? "Vat je klus samen in één zin." : nil }
+    private var descriptionError: String? { trimmed(draft.description).isEmpty ? "Beschrijf je klus." : nil }
+    private var priceError: String? { price == nil ? "Voeg een geldig bedrag in." : nil }
+    private var placeError: String? {
+        if trimmed(placeText).isEmpty { return "Kies een plaats." }
+        return placeNotFound ? "Deze plaats kennen we niet." : nil
+    }
 
     private var isValid: Bool {
-        [titleError, categoryError, summaryError, descriptionError, payError].allSatisfy { $0 == nil }
+        [titleError, typeError, summaryError, descriptionError, priceError, placeError].allSatisfy { $0 == nil }
     }
 
     private var hasChanges: Bool {
-        !trimmedTitle.isEmpty || category != nil || !trimmedSummary.isEmpty || !trimmedDescription.isEmpty || pay != nil
+        !trimmed(draft.title).isEmpty || draft.type != nil || !trimmed(draft.summary).isEmpty
+            || !trimmed(draft.description).isEmpty || !trimmed(priceText).isEmpty || !trimmed(placeText).isEmpty
+            || !draft.photos.isEmpty || draft.setting != nil
+    }
+
+    private var preview: Job {
+        Job(id: "preview", title: trimmed(draft.title).isEmpty ? "Titel van je klus" : draft.title,
+            description: trimmed(draft.description).isEmpty ? "Hier komt het begin van je omschrijving" : draft.description,
+            summary: draft.summary, type: draft.type, subcategory: draft.subcategory, setting: draft.setting,
+            city: trimmed(placeText), price: price ?? 0, requesterId: Auth.auth().currentUser?.uid ?? "",
+            createdAt: .now, preferredDate: hasFixedDate ? date : nil, duration: draft.duration,
+            toolsProvided: draft.toolsProvided, wasteRemoved: draft.wasteRemoved)
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("bv. Heg snoeien in de achtertuin", text: $title)
+                    TextField("bv. Heg snoeien in de achtertuin", text: $draft.title)
                         .textInputAutocapitalization(.sentences)
-                    Picker("Soort klus", selection: $category) {
-                        Text("Kies…").tag(JobCategory?.none)
-                        ForEach(JobCategory.allCases) { category in
-                            Label(category.rawValue, systemImage: category.icon).tag(Optional(category))
+                    Picker("Soort klus", selection: $draft.type) {
+                        Text("Kies…").tag(JobType?.none)
+                        ForEach(JobType.allCases) { Label($0.label, systemImage: $0.icon).tag(Optional($0)) }
+                    }
+                    .pickerStyle(.menu)
+                    .onChange(of: draft.type) { draft.subcategory = nil }
+                    if let type = draft.type, !type.subcategories.isEmpty {
+                        Picker("Wat precies?", selection: $draft.subcategory) {
+                            Text("Maakt niet uit").tag(String?.none)
+                            ForEach(type.subcategories) { Text($0.label).tag(Optional($0.value)) }
                         }
+                        .pickerStyle(.menu)
+                    }
+                    Picker("Binnen of buiten", selection: $draft.setting) {
+                        Text("Weet ik niet").tag(JobSetting?.none)
+                        ForEach(JobSetting.allCases) { Text($0.label).tag(Optional($0)) }
                     }
                     .pickerStyle(.menu)
                 } header: {
-                    header("Wat moet er gebeuren?")
+                    header("Waar heb je hulp bij nodig?")
                 } footer: {
-                    footer(errors: [titleError, categoryError], hint: "Kort en duidelijk, dit zien mensen als eerste.")
+                    footer(errors: [titleError, typeError], hint: "Kort en duidelijk, dit zien mensen als eerste.")
                 }
                 .listRowBackground(Color.paper)
 
                 Section {
-                    TextField("bv. 6 meter heg bijknippen, gereedschap ligt klaar", text: $summary, axis: .vertical)
+                    TextField("bv. 6 meter heg bijknippen, gereedschap ligt klaar", text: $draft.summary, axis: .vertical)
                         .lineLimit(1...2)
-                        .onChange(of: summary) {
-                            if summary.count > Self.summaryLimit { summary = String(summary.prefix(Self.summaryLimit)) }
+                        .onChange(of: draft.summary) {
+                            if draft.summary.count > Self.summaryLimit {
+                                draft.summary = String(draft.summary.prefix(Self.summaryLimit))
+                            }
                         }
                 } header: {
                     header("In het kort")
                 } footer: {
                     footer(errors: [summaryError],
-                           hint: "Eén zin die helpers als eerste lezen. \(summary.count)/\(Self.summaryLimit)")
+                           hint: "Eén zin die helpers als eerste lezen. \(draft.summary.count)/\(Self.summaryLimit)")
                 }
                 .listRowBackground(Color.paper)
 
                 Section {
-                    TextField("Wat moet er precies gebeuren? Hoe groot is de klus?",
-                              text: $description, axis: .vertical)
+                    TextField("Wat moet er precies gebeuren? Hoe groot is de klus en is er gereedschap aanwezig?",
+                              text: $draft.description, axis: .vertical)
                         .lineLimit(4...10)
                 } header: {
                     header("Vertel er meer over")
@@ -93,10 +129,10 @@ struct PostJobView: View {
                         DatePicker("Datum", selection: $date, in: Calendar.current.startOfDay(for: .now)...,
                                    displayedComponents: .date)
                             .datePickerStyle(.graphical)
-                            .environment(\.locale, Locale(identifier: "nl_NL"))
+                            .environment(\.locale, JobFormat.locale)
                     }
-                    Picker("Duur", selection: $duration) {
-                        ForEach(JobDuration.allCases) { Text($0.rawValue).tag($0) }
+                    Picker("Duur", selection: $draft.duration) {
+                        ForEach(JobDuration.allCases) { Text($0.label).tag(Optional($0)) }
                     }
                     .pickerStyle(.menu)
                 } header: {
@@ -110,33 +146,81 @@ struct PostJobView: View {
 
                 Section {
                     LabeledContent("Bedrag") {
-                        TextField("€ 0", value: $pay, format: .currency(code: "EUR").precision(.fractionLength(0)))
+                        TextField("€ 0", text: $priceText)
                             .multilineTextAlignment(.trailing)
-                            .keyboardType(.numberPad)
+                            .keyboardType(.decimalPad)
                     }
                 } header: {
-                    header("Vergoeding")
+                    header("Wat is de vergoeding?")
                 } footer: {
-                    footer(errors: [payError], hint: "Wat je de helper betaalt voor de hele klus.")
+                    footer(errors: [priceError],
+                           hint: "Wat de helper verdient voor de hele klus. Laat leeg voor een vrijwillige klus.")
                 }
                 .listRowBackground(Color.paper)
 
                 Section {
-                    Toggle("Gereedschap aanwezig", isOn: $toolsProvided)
-                    Toggle("Afval wordt afgevoerd", isOn: $wasteRemoved)
+                    TextField("Plaats of postcode, bv. Utrecht of 1234 AB", text: $placeText)
+                        .textContentType(.addressCity)
+                        .autocorrectionDisabled()
+                        .onChange(of: placeText) { placeNotFound = false }
+                } header: {
+                    header("Waar is de klus?")
+                } footer: {
+                    footer(errors: [placeError], hint: "We tonen alleen de plaats, nooit je adres.")
+                }
+                .listRowBackground(Color.paper)
+
+                Section {
+                    PhotosPicker(selection: $pickedPhotos, maxSelectionCount: JobService.maxPhotos, matching: .images) {
+                        Label(draft.photos.isEmpty ? "Voeg foto's toe" : "Foto's wijzigen", systemImage: "photo.on.rectangle")
+                    }
+                    if !draft.photos.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(draft.photos.indices, id: \.self) { index in
+                                    if let image = UIImage(data: draft.photos[index]) {
+                                        Image(uiImage: image).resizable().scaledToFill()
+                                            .frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 8))
+                                            .accessibilityLabel("Foto \(index + 1)")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    header("Voeg een afbeelding toe")
+                } footer: {
+                    Text(photoError ?? "\(draft.photos.count) van \(JobService.maxPhotos) · JPG of PNG")
+                        .foregroundStyle(photoError == nil ? Color.textSecondary : .red)
+                }
+                .listRowBackground(Color.paper)
+                .onChange(of: pickedPhotos) { Task { await loadPhotos() } }
+
+                Section {
+                    Toggle("Gereedschap aanwezig", isOn: $draft.toolsProvided)
+                    Toggle("Afval wordt afgevoerd", isOn: $draft.wasteRemoved)
                 } header: {
                     header("Extra")
                 } footer: {
-                    Text(toolsProvided ? "Helpers zien dat het gereedschap klaarligt."
-                                       : "Helpers zien dat ze zelf gereedschap moeten meenemen.")
-                        .foregroundStyle(Color.textSecondary)
+                    Text(draft.toolsProvided ? "Helpers zien dat het gereedschap klaarligt."
+                                             : "Helpers zien dat ze zelf gereedschap moeten meenemen.")
                 }
                 .listRowBackground(Color.paper)
+
+                Section {
+                    JobRow(job: preview).allowsHitTesting(false)
+                } header: {
+                    header("Voorbeeld")
+                }
+                .listRowBackground(Color.paper)
+
+                if let saveError {
+                    Section { Text(saveError).foregroundStyle(.red) }
+                }
             }
-            .foregroundStyle(Color.textPrimary)
             .scrollContentBackground(.hidden)
+            .background(Color.paper)
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.cream)
             .navigationTitle("Klus plaatsen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -147,7 +231,8 @@ struct PostJobView: View {
                     .labelStyle(.iconOnly)
                 }
             }
-            .confirmationDialog("Klus niet plaatsen?", isPresented: $isShowingDiscard, titleVisibility: .visible) {
+            .confirmationDialog("Weet je zeker dat je wilt stoppen?", isPresented: $isShowingDiscard,
+                                titleVisibility: .visible) {
                 Button("Verwijder concept", role: .destructive) { dismiss() }
                 Button("Verder bewerken", role: .cancel) {}
             } message: {
@@ -155,13 +240,14 @@ struct PostJobView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: submit) {
-                    Label("Plaats klus", systemImage: "plus")
+                    Label(isSaving ? "Bezig met plaatsen..." : "Plaats klus", systemImage: "plus")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 6)
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.brandGreen)
+                .disabled(isSaving)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
             }
@@ -171,10 +257,7 @@ struct PostJobView: View {
     }
 
     private func header(_ title: String) -> some View {
-        Text(title)
-            .font(.footnote.weight(.semibold))
-            .textCase(.uppercase)
-            .foregroundStyle(Color.textSecondary)
+        Text(title).textCase(.uppercase)
     }
 
     @ViewBuilder
@@ -187,18 +270,54 @@ struct PostJobView: View {
         }
     }
 
+    private func loadPhotos() async {
+        photoError = nil
+        var photos: [Data] = []
+        var skipped = 0
+        for item in pickedPhotos.prefix(JobService.maxPhotos) {
+            guard let data = try? await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data),
+                  let jpeg = Self.compressed(image)
+            else { skipped += 1; continue }
+            photos.append(jpeg)
+        }
+        draft.photos = photos
+        if skipped > 0 { photoError = "\(skipped) foto('s) overgeslagen. Kies een andere foto." }
+    }
+
+    static func compressed(_ image: UIImage, maxSide: CGFloat = 1600) -> Data? {
+        let scale = min(1, maxSide / max(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let resized = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        for quality in [0.8, 0.6, 0.4] {
+            if let data = resized.jpegData(compressionQuality: quality), data.count < 5 * 1024 * 1024 { return data }
+        }
+        return nil
+    }
+
     private func submit() {
         isSubmitted = true
-        guard isValid, let category, let pay else { return }
-        let chosenDate = hasFixedDate ? date : nil
-        JobActivity.shared.post(PostedJob(
-            title: trimmedTitle, category: category, description: trimmedDescription,
-            summary: trimmedSummary, date: chosenDate, pay: pay,
-            timing: PostedJob.timing(for: chosenDate), duration: duration,
-            toolsProvided: toolsProvided, wasteRemoved: wasteRemoved
-        ))
-        dismiss()
-        onPosted()
+        saveError = nil
+        guard isValid, let price, let uid = Auth.auth().currentUser?.uid else { return }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                guard let place = try await PlaceService.lookUp(placeText) else {
+                    placeNotFound = true
+                    return
+                }
+                var draft = draft
+                draft.price = price
+                draft.place = place
+                draft.preferredDate = hasFixedDate ? date : nil
+                let id = try await JobService.create(draft, uid: uid)
+                dismiss()
+                onPosted(id)
+            } catch {
+                saveError = "Er ging iets mis. Probeer het later opnieuw."
+            }
+        }
     }
 }
 

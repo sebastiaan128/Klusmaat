@@ -3,7 +3,6 @@ import SwiftUI
 
 @main
 struct KlusmaatApp: App {
-
   init() {
     FirebaseApp.configure()
     AppState.shared.startListeningToAuth()

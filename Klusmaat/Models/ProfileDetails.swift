@@ -1,31 +1,30 @@
 import FirebaseFirestore
 import Foundation
 
-// Het profiel in users/{uid}. De veldnamen zijn dezelfde als in de web-app
-// (snake_case), zodat iOS en web hetzelfde document lezen en schrijven.
 struct ProfileDetails: Equatable {
     var username = ""
     var firstName = ""
+    var lastNamePrefix = ""
     var lastName = ""
     var city = ""
     var about = ""
     var photoURL: String?
     var memberSince = Date.now
 
-    init(username: String = "", firstName: String = "", lastName: String = "",
+    init(username: String = "", firstName: String = "", lastNamePrefix: String = "", lastName: String = "",
          city: String = "", about: String = "") {
         self.username = username
         self.firstName = firstName
+        self.lastNamePrefix = lastNamePrefix
         self.lastName = lastName
         self.city = city
         self.about = about
     }
 
-    // Leest een document uit Firestore. Ontbreekt een veld (bijvoorbeeld bij een
-    // account dat via de web-app is gemaakt), dan blijft het leeg.
     init(data: [String: Any]) {
         username = data["username"] as? String ?? ""
         firstName = data["first_name"] as? String ?? ""
+        lastNamePrefix = data["last_name_prefix"] as? String ?? ""
         lastName = data["last_name"] as? String ?? ""
         city = data["city"] as? String ?? ""
         about = data["about"] as? String ?? ""
@@ -33,10 +32,10 @@ struct ProfileDetails: Equatable {
         memberSince = (data["created_at"] as? Timestamp)?.dateValue() ?? .now
     }
 
-    // De velden die je zelf op de bewerkpagina kunt aanpassen.
     var editableFields: [String: Any] {
         var fields: [String: Any] = [
             "first_name": firstName,
+            "last_name_prefix": lastNamePrefix,
             "last_name": lastName,
             "city": city,
             "about": about,
@@ -45,7 +44,6 @@ struct ProfileDetails: Equatable {
         return fields
     }
 
-    // Alles wat bij het registreren wordt opgeslagen.
     var newAccountFields: [String: Any] {
         var fields = editableFields
         fields["username"] = username
@@ -54,7 +52,7 @@ struct ProfileDetails: Equatable {
     }
 
     var name: String {
-        "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces)
+        JobFormat.fullName(first: firstName, prefix: lastNamePrefix, last: lastName)
     }
 
     var initials: String {
@@ -71,8 +69,6 @@ struct ProfileDetails: Equatable {
     )
 }
 
-// Cijfers op de profielpagina. Die staan niet in het profiel zelf (dan kun je ze
-// aanpassen), maar worden berekend uit jobs en reviews.
 struct ProfileStats {
     var jobsPosted = 0
     var timesHelped = 0

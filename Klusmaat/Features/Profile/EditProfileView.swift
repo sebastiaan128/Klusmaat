@@ -5,6 +5,7 @@ import SwiftUI
 struct EditProfileView: View {
     private enum Field: Hashable {
         case firstName
+        case lastNamePrefix
         case lastName
         case city
         case about
@@ -39,6 +40,13 @@ struct EditProfileView: View {
                             TextField("Voornaam", text: $draft.firstName)
                                 .textContentType(.givenName)
                                 .focused($focusedField, equals: .firstName)
+                                .submitLabel(.next)
+                                .onSubmit { focusedField = .lastNamePrefix }
+                        }
+                        AuthInput(icon: "person", isFocused: focusedField == .lastNamePrefix) {
+                            TextField("Tussenvoegsel (optioneel)", text: $draft.lastNamePrefix)
+                                .textInputAutocapitalization(.never)
+                                .focused($focusedField, equals: .lastNamePrefix)
                                 .submitLabel(.next)
                                 .onSubmit { focusedField = .lastName }
                         }
@@ -158,6 +166,7 @@ struct EditProfileView: View {
 
         var profile = draft
         profile.firstName = profile.firstName.trimmed
+        profile.lastNamePrefix = profile.lastNamePrefix.trimmed
         profile.lastName = profile.lastName.trimmed
         profile.city = profile.city.trimmed
         profile.about = profile.about.trimmed
@@ -174,7 +183,6 @@ struct EditProfileView: View {
 }
 
 private extension UIImage {
-    // Maakt de foto maximaal 800 pixels breed of hoog, zodat hij ruim onder de 2 MB blijft.
     func smallJPEG() -> Data? {
         let scale = min(1, 800 / max(size.width, size.height))
         let newSize = CGSize(width: size.width * scale, height: size.height * scale)

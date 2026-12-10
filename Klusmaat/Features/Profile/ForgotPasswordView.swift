@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ForgotPasswordView: View {
-
   @State private var email = ""
   @State private var isSending = false
   @State private var isSent = false
@@ -23,7 +22,6 @@ struct ForgotPasswordView: View {
 
   private var form: some View {
     ProfilePage {
-
       VStack {
         Text("Wachtwoord Vergeten")
           .font(.largeTitle)
