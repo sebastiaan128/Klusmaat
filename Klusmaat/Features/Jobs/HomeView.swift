@@ -84,12 +84,15 @@ struct HomeView: View {
         } else {
             LazyVStack(spacing: 0) {
                 ForEach(search.results) { job in
-                    NavigationLink {
-                        JobDetailView(jobId: job.id, fallback: job, searchLocation: search.location)
-                    } label: {
-                        JobRow(job: job)
+                    VStack(alignment: .leading, spacing: 0) {
+                        NavigationLink {
+                            JobDetailView(jobId: job.id, fallback: job, searchLocation: search.location)
+                        } label: {
+                            JobRow(job: job)
+                        }
+                        .buttonStyle(.plain)
+                        JobRowSummary(job: job)
                     }
-                    .buttonStyle(.plain)
                     Divider().overlay(Color.linen)
                 }
             }

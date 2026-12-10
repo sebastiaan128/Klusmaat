@@ -83,6 +83,50 @@ struct JobRow: View {
     }
 }
 
+struct JobRowSummary: View {
+    let job: Job
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(job.shortSummary)
+                .font(.subheadline)
+                .foregroundStyle(Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !job.remainingDescription.isEmpty {
+                if isExpanded {
+                    Text(job.remainingDescription)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.textSecondary)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                Button {
+                    withAnimation(.smooth(duration: 0.35)) { isExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(isExpanded ? "Minder tonen" : "Lees meer")
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.brandGreen)
+                    .padding(.vertical, 4)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(isExpanded ? "Verbergt de rest van de omschrijving" : "Toont de hele omschrijving")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 12)
+        .clipped()
+        .opacity(job.status == .closed ? 0.6 : 1)
+    }
+}
+
 #Preview {
     JobRow(job: Job(id: "1", title: "Heg snoeien", description: "Zes meter heg.", type: .garden,
                     subcategory: "pruning", city: "Utrecht", price: 40, createdAt: .now))

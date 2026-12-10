@@ -204,6 +204,12 @@ struct Job: Identifiable, Hashable {
         return (firstSentence ?? description).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    var remainingDescription: String {
+        let text = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.hasPrefix(shortSummary) else { return text }
+        return String(text.dropFirst(shortSummary.count).drop(while: { ".!? \n".contains($0) }))
+    }
+
     func isNew(now: Date = .now) -> Bool {
         guard let createdAt else { return false }
         return JobFormat.calendar.isDate(createdAt, inSameDayAs: now)
