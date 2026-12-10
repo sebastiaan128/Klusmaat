@@ -144,6 +144,39 @@ struct JobDetailView: View {
             .background(Color.sage.opacity(0.3), in: .rect(cornerRadius: 16))
             .accessibilityElement(children: .combine)
 
+            if hasMoreDescription(job) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Button {
+                        withAnimation(.smooth(duration: 0.35)) { isDescriptionExpanded.toggle() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(isDescriptionExpanded ? "Minder tonen" : "Lees meer")
+                            Image(systemName: "chevron.down")
+                                .rotationEffect(.degrees(isDescriptionExpanded ? 180 : 0))
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.brandGreen)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(isDescriptionExpanded ? "Verbergt de volledige omschrijving" : "Toont de volledige omschrijving")
+
+                    if isDescriptionExpanded {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Omschrijving").font(.headline)
+                            Text(job.description)
+                                .font(.body)
+                                .foregroundStyle(Color.textSecondary)
+                                .lineSpacing(4)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .clipped()
+            }
+
             HStack(spacing: 0) {
                 fact(value: JobFormat.distance(job.distanceKm) ?? job.city, caption: job.distanceKm == nil ? "Plaats" : "Afstand")
                 Divider()
@@ -155,23 +188,6 @@ struct JobDetailView: View {
             .padding(.vertical, 12)
             .overlay(alignment: .top) { Divider() }
             .overlay(alignment: .bottom) { Divider() }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Omschrijving").font(.headline)
-                Text(job.description)
-                    .font(.body)
-                    .foregroundStyle(Color.textSecondary)
-                    .lineSpacing(4)
-                    .lineLimit(isDescriptionExpanded ? nil : 3)
-                    .fixedSize(horizontal: false, vertical: true)
-                if job.description.count > 120 {
-                    Button(isDescriptionExpanded ? "Minder tonen" : "Lees meer") {
-                        withAnimation(.snappy) { isDescriptionExpanded.toggle() }
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.brandGreen)
-                }
-            }
 
             if job.status != .open, let price = JobFormat.price(job.price) {
                 LabeledContent(activity.owns(job) ? "Jij betaalt" : "Jij verdient", value: price)
@@ -192,6 +208,10 @@ struct JobDetailView: View {
         .padding(20)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func hasMoreDescription(_ job: Job) -> Bool {
+        job.description.trimmingCharacters(in: .whitespacesAndNewlines) != job.shortSummary
     }
 
     private func pills(_ job: Job) -> some View {
