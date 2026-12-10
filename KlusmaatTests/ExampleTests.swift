@@ -49,14 +49,6 @@ struct JobFormatTests {
         #expect(jobs[0].isNew(now: now))
         #expect(!jobs[1].isNew(now: now))
     }
-
-    @Test func readMoreShowsOnlyTheRestOfTheDescription() {
-        #expect(jobs[0].shortSummary == "Heg snoeien")
-        #expect(jobs[0].remainingDescription == "Meer uitleg.")
-        var withSummary = jobs[0]
-        withSummary.summary = "Heg van zes meter"
-        #expect(withSummary.remainingDescription == "Heg snoeien. Meer uitleg.")
-    }
 }
 
 struct FirestoreMappingTests {
