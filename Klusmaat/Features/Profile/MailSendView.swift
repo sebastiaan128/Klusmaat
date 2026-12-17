@@ -5,7 +5,6 @@ struct MailSendView: View {
 
   var body: some View {
     ProfilePage {
-
       VStack {
         Image(systemName: "envelope.badge")
           .font(.system(size: 100))

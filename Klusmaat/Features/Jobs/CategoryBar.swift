@@ -1,40 +1,40 @@
 import SwiftUI
 
 struct CategoryBar: View {
-    @Binding var selected: JobCategory?
+    @Binding var selected: JobType?
+    var count: (JobType?) -> Int = { _ in 0 }
     @Namespace private var underline
 
-    private let categories: [JobCategory?] = [nil, .garden, .painting, .repair, .assembly, .pickup, .indoor]
+    private let types: [JobType?] = [nil] + JobType.allCases
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal) {
-                HStack(spacing: 24) {
-                    ForEach(categories, id: \.self) { category in
+                HStack(spacing: 22) {
+                    ForEach(types, id: \.self) { type in
                         Button {
-                            withAnimation(.snappy) {
-                                selected = category
-                            }
+                            withAnimation(.snappy) { selected = type }
                         } label: {
                             VStack(spacing: 6) {
-                                Image(systemName: category?.icon ?? "square.grid.2x2")
+                                Image(systemName: type?.icon ?? "square.grid.2x2")
                                     .font(.title3)
-                                Text(category?.rawValue ?? "Alles")
+                                Text("\(type?.shortLabel ?? "Alles") (\(count(type)))")
                                     .font(.caption)
-                                if selected == category {
+                                    .monospacedDigit()
+                                if selected == type {
                                     Rectangle()
                                         .fill(Color.textPrimary)
                                         .frame(height: 2)
                                         .matchedGeometryEffect(id: "underline", in: underline)
                                 } else {
-                                    Color.clear
-                                        .frame(height: 2)
+                                    Color.clear.frame(height: 2)
                                 }
                             }
-                            .foregroundStyle(selected == category ? Color.textPrimary : Color.textSecondary)
+                            .foregroundStyle(selected == type ? Color.textPrimary : Color.textSecondary)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected == category ? .isSelected : [])
+                        .accessibilityLabel("\(type?.label ?? "Alle soorten"), \(jobsLabel(count(type)))")
+                        .accessibilityAddTraits(selected == type ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal)
@@ -48,6 +48,6 @@ struct CategoryBar: View {
 }
 
 #Preview {
-    @Previewable @State var selected: JobCategory?
+    @Previewable @State var selected: JobType?
     CategoryBar(selected: $selected)
 }

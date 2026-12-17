@@ -1,5 +1,35 @@
 import SwiftUI
 
+struct JobPhoto: View {
+    let url: URL?
+    let icon: String
+    let maxPoints: CGFloat
+    var showsLabel = false
+
+    var body: some View {
+        if let url, let banner = JobService.bannerName(for: url),
+           let image = Bundle.main.path(forResource: banner, ofType: "png").flatMap(UIImage.init(contentsOfFile:)) {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else if let url {
+            JobImage(url: url, maxPoints: maxPoints) { placeholder }
+        } else {
+            placeholder
+        }
+    }
+
+    private var placeholder: some View {
+        Color.oat.overlay {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: maxPoints > 200 ? 48 : 30, weight: .light))
+                if showsLabel { Text("Geen foto").font(.caption) }
+            }
+            .foregroundStyle(Color.coffee.opacity(0.45))
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 struct JobImage<Placeholder: View>: View {
     let url: URL
     let maxPoints: CGFloat

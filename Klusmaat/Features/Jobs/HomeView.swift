@@ -1,10 +1,13 @@
+import FirebaseAuth
 import SwiftUI
 
 struct HomeView: View {
-    @State private var search = JobSearch(jobs: JobActivity.shared.jobs)
+    @State private var search = JobSearch()
     @State private var isShowingFilters = false
+    @State private var isLocating = false
     @FocusState private var isSearchFocused: Bool
-    private let activity = JobActivity.shared
+    private let store = JobStore.shared
+    private var userId: String? { AppState.shared.isSignedIn ? Auth.auth().currentUser?.uid : nil }
 
     var body: some View {
         NavigationStack {
@@ -13,34 +16,16 @@ struct HomeView: View {
                     locationMenu
                         .padding(.horizontal, 20)
                         .padding(.vertical, 12)
-                    CategoryBar(selected: $search.filters.category)
-                    resultsHeader
-                    if search.results.isEmpty {
-                        ContentUnavailableView {
-                            Label("Geen klussen gevonden", systemImage: "magnifyingglass")
-                        } description: {
-                            Text("Probeer een andere zoekterm of pas je filters aan.")
-                        } actions: {
-                            Button("Wis zoekopdracht") {
-                                search.query = ""
-                                search.filters = JobFilters()
-                            }
-                            .tint(.brandGreen)
-                        }
-                    } else {
-                        LazyVStack(spacing: 0) {
-                            ForEach(search.results) { job in
-                                NavigationLink {
-                                    JobDetailView(job: job)
-                                } label: {
-                                    JobRow(job: job)
-                                }
-                                .buttonStyle(.plain)
-                                Divider().overlay(Color.linen)
-                            }
-                        }
-                        .padding(.horizontal, 20)
+                    if let message = search.locationMessage {
+                        Label(message, systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(Color.textSecondary)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 8)
                     }
+                    CategoryBar(selected: $search.filters.type) { search.count(type: $0) }
+                    resultsHeader
+                    content
                 }
                 .padding(.bottom, 20)
             }
@@ -65,11 +50,50 @@ struct HomeView: View {
                 .padding(.vertical, 8)
             }
             .sheet(isPresented: $isShowingFilters) {
-                FiltersView(filters: $search.filters, jobs: activity.jobs)
+                FiltersView(filters: $search.filters, search: search)
                     .presentationDragIndicator(.visible)
             }
             .tint(.textPrimary)
-            .onChange(of: activity.posted.map(\.id)) { search.setJobs(activity.jobs) }
+            .onAppear { search.setJobs(store.jobs, userId: userId) }
+            .onChange(of: store.jobs) { search.setJobs(store.jobs, userId: userId) }
+            .onChange(of: userId) { search.setJobs(store.jobs, userId: userId) }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if store.isLoading && store.jobs.isEmpty {
+            ProgressView("Klussen laden…")
+                .frame(maxWidth: .infinity)
+                .padding(.top, 60)
+        } else if let error = store.errorMessage, store.jobs.isEmpty {
+            ContentUnavailableView("De klussen konden niet worden geladen", systemImage: "wifi.exclamationmark",
+                                   description: Text(error))
+        } else if search.results.isEmpty {
+            ContentUnavailableView {
+                Label("Geen klussen gevonden", systemImage: "magnifyingglass")
+            } description: {
+                Text("Probeer een andere zoekterm, pas je filters aan of vergroot de afstand.")
+            } actions: {
+                Button("Wis zoekopdracht") {
+                    search.query = ""
+                    search.filters = JobFilters()
+                }
+                .tint(.brandGreen)
+            }
+        } else {
+            LazyVStack(spacing: 0) {
+                ForEach(search.results) { job in
+                    NavigationLink {
+                        JobDetailView(jobId: job.id, fallback: job, searchLocation: search.location)
+                    } label: {
+                        JobRow(job: job)
+                    }
+                    .buttonStyle(.plain)
+                    Divider().overlay(Color.linen)
+                }
+            }
+            .padding(.horizontal, 20)
         }
     }
 
@@ -109,13 +133,18 @@ struct HomeView: View {
         Menu {
             Picker("Afstand", selection: $search.filters.radiusKm) {
                 ForEach(JobFilters.radii, id: \.self) { km in
-                    Text(km.map { "\($0) km" } ?? "Overal").tag(km)
+                    Text(JobFilters.radiusLabel(km)).tag(km)
                 }
             }
-            Button("Locatie wijzigen", systemImage: "mappin.and.ellipse") { isShowingFilters = true }
+            Button("Gebruik mijn locatie", systemImage: "location") { useCurrentLocation() }
+            Button("Plaats of postcode wijzigen", systemImage: "mappin.and.ellipse") { isShowingFilters = true }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "mappin.and.ellipse").foregroundStyle(Color.brandGreen)
+                if isLocating {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "mappin.and.ellipse").foregroundStyle(Color.brandGreen)
+                }
                 Text(search.filters.locationLabel)
                 Image(systemName: "chevron.down").font(.caption2)
             }
@@ -127,7 +156,7 @@ struct HomeView: View {
 
     private var resultsHeader: some View {
         HStack(spacing: 18) {
-            Text(search.results.count == 1 ? "1 klus" : "\(search.results.count) klussen")
+            Text(jobsLabel(search.results.count))
                 .fontWeight(.semibold)
             Spacer(minLength: 0)
             Menu {
@@ -150,6 +179,19 @@ struct HomeView: View {
         .foregroundStyle(Color.textPrimary)
         .padding(.horizontal, 20)
         .padding(.top, 16)
+    }
+
+    private func useCurrentLocation() {
+        isLocating = true
+        Task {
+            defer { isLocating = false }
+            if let postcode = await LocationService.currentPostalCode() {
+                search.filters.place = postcode
+            } else {
+                AppState.shared.show("Je locatie kon niet worden bepaald. Vul je postcode zelf in.",
+                                     icon: "location.slash", style: .info)
+            }
+        }
     }
 }
 

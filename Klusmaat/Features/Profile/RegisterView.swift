@@ -6,6 +6,7 @@ struct RegisterView: View {
     private enum Field: Hashable {
         case username
         case firstName
+        case lastNamePrefix
         case lastName
         case email
         case password
@@ -14,6 +15,7 @@ struct RegisterView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var username = ""
     @State private var firstName = ""
+    @State private var lastNamePrefix = ""
     @State private var lastName = ""
     @State private var email = ""
     @State private var password = ""
@@ -23,7 +25,6 @@ struct RegisterView: View {
     @State private var errorMessage: String?
     @FocusState private var focusedField: Field?
 
-    // Registreren gaat in twee korte stappen: eerst wie je bent, dan je inloggegevens.
     @State private var step = 1
     @State private var isCheckingUsername = false
 
@@ -73,6 +74,7 @@ struct RegisterView: View {
                 }
 
                 if step == 1 { nextButton.padding(.top, 24) } else { registerButtons.padding(.top, 16) }
+                if step == 1 { GoogleSignInButton().padding(.top, 16) }
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -105,8 +107,19 @@ struct RegisterView: View {
                         .textInputAutocapitalization(.words)
                         .focused($focusedField, equals: .firstName)
                         .submitLabel(.next)
-                        .onSubmit { focusedField = .lastName }
+                        .onSubmit { focusedField = .lastNamePrefix }
                 }
+                AuthInput(icon: "person", isFocused: focusedField == .lastNamePrefix) {
+                    TextField("Tussenv.", text: $lastNamePrefix)
+                        .textInputAutocapitalization(.never)
+                        .focused($focusedField, equals: .lastNamePrefix)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .lastName }
+                        .accessibilityLabel("Tussenvoegsel (optioneel)")
+                }
+                .frame(maxWidth: 110)
+            }
+            HStack(spacing: 12) {
                 AuthInput(icon: "person", isFocused: focusedField == .lastName) {
                     TextField("Achternaam", text: $lastName)
                         .textContentType(.familyName)
@@ -134,7 +147,6 @@ struct RegisterView: View {
         }
     }
 
-    // Rood zolang het wachtwoord te kort is, groen vanaf 6 tekens. Leeg veld: gewone rand.
     private var passwordBorderColor: Color? {
         if password.isEmpty { return nil }
         return password.count >= 6 ? .green : .red
@@ -224,7 +236,6 @@ struct RegisterView: View {
         }
     }
 
-    // Checkt meteen of de gebruikersnaam vrij is, zodat je dat niet pas na stap 2 hoort.
     private func goToStepTwo() {
         guard canContinue else { return }
         errorMessage = nil
@@ -258,7 +269,6 @@ struct RegisterView: View {
             .accessibilityLabel("Ik ga akkoord met de Algemene Voorwaarden")
             .accessibilityValue(hasAcceptedTerms ? "Geselecteerd" : "Niet geselecteerd")
 
-            // Er is nog geen voorwaardenpagina; de tekst zet het vinkje aan of uit.
             Button { hasAcceptedTerms.toggle() } label: {
                 Text("Ik ga akkoord met de \(Text("Algemene Voorwaarden").fontWeight(.medium).foregroundStyle(Color.brandGreen))")
                     .font(.footnote)
@@ -289,6 +299,7 @@ struct RegisterView: View {
         let profile = ProfileDetails(
             username: username.trimmed.lowercased(),
             firstName: firstName.trimmed,
+            lastNamePrefix: lastNamePrefix.trimmed,
             lastName: lastName.trimmed
         )
         AppState.shared.isRegistering = true

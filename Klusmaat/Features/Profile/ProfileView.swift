@@ -7,6 +7,7 @@ struct ProfileView: View {
     @State private var stats = ProfileStats()
     @State private var isLoading = true
     @State private var listener: ListenerRegistration?
+    @State private var isConfirmingSignOut = false
 
     var body: some View {
         Group {
@@ -30,8 +31,10 @@ struct ProfileView: View {
                 statistics
                 about
                 personalDetails
+                links
+                reviews
 
-                Button(action: signOut) {
+                Button { isConfirmingSignOut = true } label: {
                     Label("Uitloggen", systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.red)
@@ -42,6 +45,11 @@ struct ProfileView: View {
             .padding(.bottom, 16)
         }
         .toastArea()
+        .confirmationDialog("Weet je zeker dat je wilt uitloggen?", isPresented: $isConfirmingSignOut,
+                            titleVisibility: .visible) {
+            Button("Uitloggen", role: .destructive, action: signOut)
+            Button("Annuleren", role: .cancel) {}
+        }
         .navigationTitle("Profiel")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -115,7 +123,55 @@ struct ProfileView: View {
 
     private var ratingText: String {
         if stats.reviewCount == 0 { return "Nog geen reviews" }
-        return "\(stats.rating.formatted(.number.precision(.fractionLength(1)))) · \(stats.reviewCount) reviews"
+        let rating = stats.rating.formatted(.number.locale(JobFormat.locale).precision(.fractionLength(1)))
+        return "\(rating) · \(stats.reviewCount) \(stats.reviewCount == 1 ? "review" : "reviews")"
+    }
+
+    private var links: some View {
+        VStack(spacing: 0) {
+            link("Mijn klussen", icon: "list.bullet.clipboard") { AppState.shared.openMyJobs(.posted) }
+            Divider().overlay(Color.linen)
+            link("Mijn reacties", icon: "hand.raised") { AppState.shared.openMyJobs(.helping) }
+            Divider().overlay(Color.linen)
+            link("Bewaarde klussen", icon: "heart") { AppState.shared.openMyJobs(.saved) }
+        }
+    }
+
+    private func link(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label(title, systemImage: icon)
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.textSecondary)
+            }
+            .padding(.vertical, 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var reviews: some View {
+        let reviews = Auth.auth().currentUser.flatMap { UserDirectory.shared.profile($0.uid)?.reviews } ?? []
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Reviews over mij").font(.headline)
+            if reviews.isEmpty {
+                Text("Geen reviews beschikbaar").foregroundStyle(Color.textSecondary)
+            }
+            ForEach(reviews) { review in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(review.reviewerName ?? "Onbekende gebruiker").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Label(review.rating.formatted(.number.locale(JobFormat.locale)), systemImage: "star.fill")
+                            .font(.subheadline)
+                    }
+                    if !review.text.isEmpty { Text(review.text).foregroundStyle(Color.textSecondary) }
+                }
+                .padding(12)
+                .background(Color.cream, in: .rect(cornerRadius: 14))
+            }
+        }
     }
 
     private var statistics: some View {

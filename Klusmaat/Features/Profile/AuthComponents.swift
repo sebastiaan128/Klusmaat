@@ -4,7 +4,6 @@ struct AuthInput<Content: View>: View {
     let icon: String
     var isFocused = false
     var hasTrailingControl = false
-    // Eigen randkleur, bv. rood/groen bij een wachtwoord. Zonder kleur volgt de rand de focus.
     var borderColor: Color?
     @ViewBuilder var content: Content
 
@@ -26,6 +25,47 @@ struct AuthInput<Content: View>: View {
                 .stroke(borderColor ?? (isFocused ? Color.brandGreen.opacity(0.45) : Color.linen),
                         lineWidth: borderColor == nil ? 1 : 1.5)
                 .allowsHitTesting(false)
+        }
+    }
+}
+
+struct GoogleSignInButton: View {
+    @State private var isBusy = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Rectangle().fill(Color.linen).frame(height: 1)
+                Text("of").font(.footnote).foregroundStyle(Color.textSecondary)
+                Rectangle().fill(Color.linen).frame(height: 1)
+            }
+            .accessibilityHidden(true)
+            Button {
+                isBusy = true
+                Task {
+                    errorMessage = await GoogleSignInService.shared.signIn()
+                    isBusy = false
+                    if errorMessage == nil, AppState.shared.isSignedIn {
+                        AppState.shared.show("Je bent ingelogd", icon: "person.crop.circle.badge.checkmark")
+                    }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    if isBusy { ProgressView() } else { Text("G").font(.headline.bold()).foregroundStyle(.blue) }
+                    Text("Inloggen met Google")
+                }
+                .font(.headline)
+                .foregroundStyle(Color.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 40)
+            }
+            .buttonStyle(.glass)
+            .disabled(isBusy)
+            if let errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
         }
     }
 }

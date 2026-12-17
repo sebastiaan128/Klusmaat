@@ -1,3 +1,4 @@
+import FirebaseAuth
 import Foundation
 import Observation
 
@@ -7,44 +8,48 @@ final class JobActivity {
     static let shared = JobActivity()
 
     private let defaults: UserDefaults
-    private(set) var offeredIDs: Set<String>
     private(set) var savedIDs: Set<String>
-    private(set) var posted: [PostedJob]
+    private(set) var offers: [String: String]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        offeredIDs = Set(defaults.stringArray(forKey: "jobs.offered") ?? [])
         savedIDs = Set(defaults.stringArray(forKey: "jobs.saved") ?? [])
-        posted = defaults.data(forKey: "jobs.posted")
-            .flatMap { try? JSONDecoder().decode([PostedJob].self, from: $0) } ?? []
+        offers = defaults.dictionary(forKey: "jobs.offers") as? [String: String]
+            ?? Dictionary(uniqueKeysWithValues: (defaults.stringArray(forKey: "jobs.offered") ?? []).map { ($0, "") })
     }
 
-    var postedJobs: [Job] { posted.map(\.job) }
-    var jobs: [Job] { postedJobs + JobService.sampleJobs }
-    var myJobs: [Job] { postedJobs + JobService.sampleJobs.filter { ["2", "8", "11"].contains($0.id) } }
-    var helpingJobs: [Job] { jobs.filter { offeredIDs.contains($0.id) } }
+    var offeredIDs: Set<String> { Set(offers.keys) }
 
-    func owns(_ job: Job) -> Bool { myJobs.contains { $0.id == job.id } }
+    private var userId: String? { Auth.auth().currentUser?.uid }
+
+    func owns(_ job: Job) -> Bool { job.requesterId == userId && userId != nil }
+
+    func myJobs(in jobs: [Job]) -> [Job] {
+        guard let userId else { return [] }
+        return JobSortOrder.newest.sort(jobs.filter { $0.requesterId == userId })
+    }
+
+    func helpingJobs(in jobs: [Job]) -> [Job] {
+        JobSortOrder.newest.sort(jobs.filter { offers[$0.id] != nil || ($0.helperId != nil && $0.helperId == userId) })
+    }
+
+    func savedJobs(in jobs: [Job]) -> [Job] {
+        JobSortOrder.newest.sort(jobs.filter { savedIDs.contains($0.id) })
+    }
 
     func toggleSaved(_ job: Job) {
-        if savedIDs.contains(job.id) { savedIDs.remove(job.id) }
-        else { savedIDs.insert(job.id) }
+        if savedIDs.contains(job.id) { savedIDs.remove(job.id) } else { savedIDs.insert(job.id) }
         defaults.set(savedIDs.sorted(), forKey: "jobs.saved")
     }
 
-    func offerHelp(for job: Job) {
+    func offerHelp(for job: Job, message: String) {
         guard !owns(job) else { return }
-        offeredIDs.insert(job.id)
-        defaults.set(offeredIDs.sorted(), forKey: "jobs.offered")
+        offers[job.id] = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        defaults.set(offers, forKey: "jobs.offers")
     }
 
     func withdrawHelp(for job: Job) {
-        offeredIDs.remove(job.id)
-        defaults.set(offeredIDs.sorted(), forKey: "jobs.offered")
-    }
-
-    func post(_ job: PostedJob) {
-        posted.insert(job, at: 0)
-        defaults.set(try? JSONEncoder().encode(posted), forKey: "jobs.posted")
+        offers[job.id] = nil
+        defaults.set(offers, forKey: "jobs.offers")
     }
 }
