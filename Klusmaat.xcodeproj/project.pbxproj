@@ -354,6 +354,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Klusmaat gebruikt je camera om een foto van je klus te maken.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Klusmaat gebruikt je locatie om klussen bij jou in de buurt te tonen.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -400,6 +401,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Klusmaat gebruikt je camera om een foto van je klus te maken.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Klusmaat gebruikt je locatie om klussen bij jou in de buurt te tonen.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;

@@ -6,6 +6,7 @@ struct PostJobView: View {
     var onPosted: (String) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var draft = JobDraft(duration: .short)
     @State private var priceText = ""
     @State private var hasFixedDate = true
@@ -14,6 +15,8 @@ struct PostJobView: View {
     @State private var placeNotFound = false
     @State private var pickedPhotos: [PhotosPickerItem] = []
     @State private var photoError: String?
+    @State private var isShowingCamera = false
+    @State private var isShowingCameraDenied = false
     @State private var isSubmitted = false
     @State private var isSaving = false
     @State private var saveError: String?
@@ -171,17 +174,35 @@ struct PostJobView: View {
                 .listRowBackground(Color.paper)
 
                 Section {
-                    PhotosPicker(selection: $pickedPhotos, maxSelectionCount: JobService.maxPhotos, matching: .images) {
-                        Label(draft.photos.isEmpty ? "Voeg foto's toe" : "Foto's wijzigen", systemImage: "photo.on.rectangle")
+                    if draft.photos.count < JobService.maxPhotos {
+                        Button("Maak een foto", systemImage: "camera") {
+                            Task { await openCamera() }
+                        }
+                        PhotosPicker(selection: $pickedPhotos, maxSelectionCount: JobService.maxPhotos - draft.photos.count,
+                                     matching: .images) {
+                            Label("Kies uit je foto's", systemImage: "photo.on.rectangle")
+                        }
                     }
                     if !draft.photos.isEmpty {
                         ScrollView(.horizontal) {
                             HStack {
-                                ForEach(draft.photos.indices, id: \.self) { index in
-                                    if let image = UIImage(data: draft.photos[index]) {
+                                ForEach(Array(draft.photos.enumerated()), id: \.offset) { index, data in
+                                    if let image = UIImage(data: data) {
                                         Image(uiImage: image).resizable().scaledToFill()
                                             .frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 8))
                                             .accessibilityLabel("Foto \(index + 1)")
+                                            .overlay(alignment: .topTrailing) {
+                                                Button {
+                                                    draft.photos.remove(at: index)
+                                                } label: {
+                                                    Image(systemName: "xmark.circle.fill")
+                                                        .symbolRenderingMode(.palette)
+                                                        .foregroundStyle(.white, .black.opacity(0.6))
+                                                        .padding(4)
+                                                }
+                                                .buttonStyle(.borderless)
+                                                .accessibilityLabel("Verwijder foto \(index + 1)")
+                                            }
                                     }
                                 }
                             }
@@ -231,6 +252,23 @@ struct PostJobView: View {
                     .labelStyle(.iconOnly)
                 }
             }
+            .fullScreenCover(isPresented: $isShowingCamera) {
+                CameraPicker { image in
+                    addCameraPhoto(image)
+                    isShowingCamera = false
+                } onCancel: {
+                    isShowingCamera = false
+                }
+                .ignoresSafeArea()
+            }
+            .alert("Geen toegang tot je camera", isPresented: $isShowingCameraDenied) {
+                Button("Open Instellingen") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                Button("Annuleren", role: .cancel) {}
+            } message: {
+                Text("Geef Klusmaat in Instellingen toegang tot je camera om een foto van je klus te maken.")
+            }
             .confirmationDialog("Weet je zeker dat je wilt stoppen?", isPresented: $isShowingDiscard,
                                 titleVisibility: .visible) {
                 Button("Verwijder concept", role: .destructive) { dismiss() }
@@ -271,24 +309,51 @@ struct PostJobView: View {
     }
 
     private func loadPhotos() async {
+        guard !pickedPhotos.isEmpty else { return }
         photoError = nil
-        var photos: [Data] = []
         var skipped = 0
-        for item in pickedPhotos.prefix(JobService.maxPhotos) {
+        for item in pickedPhotos {
+            guard draft.photos.count < JobService.maxPhotos else { break }
             guard let data = try? await item.loadTransferable(type: Data.self),
                   let image = UIImage(data: data),
                   let jpeg = Self.compressed(image)
             else { skipped += 1; continue }
-            photos.append(jpeg)
+            draft.photos.append(jpeg)
         }
-        draft.photos = photos
+        pickedPhotos = []
         if skipped > 0 { photoError = "\(skipped) foto('s) overgeslagen. Kies een andere foto." }
+    }
+
+    private func openCamera() async {
+        photoError = nil
+        guard CameraAccess.isAvailable else {
+            photoError = "Dit apparaat heeft geen camera. Kies een foto uit je foto's."
+            return
+        }
+        if await CameraAccess.request() {
+            isShowingCamera = true
+        } else {
+            isShowingCameraDenied = true
+        }
+    }
+
+    private func addCameraPhoto(_ image: UIImage) {
+        guard draft.photos.count < JobService.maxPhotos else { return }
+        if let jpeg = Self.compressed(image) {
+            draft.photos.append(jpeg)
+        } else {
+            photoError = "Deze foto kon niet worden opgeslagen. Probeer het opnieuw."
+        }
     }
 
     static func compressed(_ image: UIImage, maxSide: CGFloat = 1600) -> Data? {
         let scale = min(1, maxSide / max(image.size.width, image.size.height))
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let resized = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
         for quality in [0.8, 0.6, 0.4] {
             if let data = resized.jpegData(compressionQuality: quality), data.count < 5 * 1024 * 1024 { return data }
         }

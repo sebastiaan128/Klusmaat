@@ -1,6 +1,7 @@
 import FirebaseFirestore
 import Foundation
 import Testing
+import UIKit
 @testable import Klusmaat
 
 private let now = Date(timeIntervalSince1970: 1_765_184_400)
@@ -23,6 +24,28 @@ private let jobs = [
     job("3", "Boodschappen doen", type: .care, sub: "groceries", price: 0, created: -2 * 86_400),
     job("4", "Ramen wassen", type: .cleaning, price: 12.5, status: .closed, requester: "jij", helper: "bram"),
 ]
+
+@MainActor
+struct PhotoTests {
+    private func cameraPhoto() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let landscape = UIGraphicsImageRenderer(size: CGSize(width: 4032, height: 3024), format: format).image { context in
+            UIColor.systemGreen.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4032, height: 3024))
+        }
+        return UIImage(cgImage: landscape.cgImage!, scale: 1, orientation: .right)
+    }
+
+    @Test func cameraPhotoStaysPortraitAndShrinks() throws {
+        let data = try #require(PostJobView.compressed(cameraPhoto()))
+        let image = try #require(UIImage(data: data))
+        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        #expect(pixels.height == 1600)
+        #expect(pixels.width == 1200)
+        #expect(data.count < 5 * 1024 * 1024)
+    }
+}
 
 struct JobFormatTests {
     @Test func pricesMatchWeb() {
