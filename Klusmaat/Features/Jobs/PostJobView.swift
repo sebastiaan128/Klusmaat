@@ -229,7 +229,8 @@ struct PostJobView: View {
                 .listRowBackground(Color.paper)
 
                 Section {
-                    JobRow(job: preview).allowsHitTesting(false)
+                    JobRow(job: preview, localPhoto: draft.photos.first.flatMap(UIImage.init(data:)))
+                        .allowsHitTesting(false)
                 } header: {
                     header("Voorbeeld")
                 }

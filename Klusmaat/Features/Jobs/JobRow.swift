@@ -5,6 +5,7 @@ struct JobRow: View {
     let job: Job
     var status: String? = nil
     var highlighted = false
+    var localPhoto: UIImage? = nil
 
     private var activity: JobActivity { .shared }
     private var isOwn: Bool { activity.owns(job) }
@@ -12,7 +13,7 @@ struct JobRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            JobPhoto(url: job.imageURLs.first, icon: job.icon, maxPoints: 110, showsLabel: true)
+            photo
                 .frame(width: 110, height: 110)
                 .clipShape(.rect(cornerRadius: 12))
                 .overlay(alignment: .topLeading) { badge }
@@ -49,6 +50,15 @@ struct JobRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opent de klusdetails")
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let localPhoto {
+            Image(uiImage: localPhoto).resizable().scaledToFill()
+        } else {
+            JobPhoto(url: job.imageURLs.first, icon: job.icon, maxPoints: 110, showsLabel: true)
+        }
     }
 
     @ViewBuilder
